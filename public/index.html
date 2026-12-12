@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1e2d">
+<title>Batalha Naval do Riachuelo</title>
+<meta name="description" content="Batalha naval 3D online para 2 jogadores. Monte sua frota e afunde a do adversário.">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<style>
+  @font-face{font-family:"Saira";src:url(/fonts/saira-700.woff2) format("woff2");font-weight:700;font-display:swap}
+  :root{--mar:#0b1e2d;--casco:#14324a;--linha:#2a4a63;--texto:#eef3f6;--apagado:#9fb3c2;--latao:#d4a84a;--fogo:#ff6a3d;--erro:#ff9b85;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  *{box-sizing:border-box;margin:0}
+  html,body{height:100%;background:var(--mar);color:var(--texto);overflow:hidden;-webkit-tap-highlight-color:transparent}
+  canvas{display:block;touch-action:none}
+  .t{font-family:"Saira",system-ui,sans-serif;font-weight:700;letter-spacing:.01em}
+  [hidden]{display:none!important}
+  button,input{font:inherit;font-size:16px;color:var(--texto)}
+  button{background:var(--casco);border:1px solid var(--linha);border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;transition:transform .15s,opacity .15s}
+  button:active{transform:scale(.97)} button:disabled{opacity:.45;cursor:default}
+  button.prim{background:var(--latao);color:var(--mar);border-color:var(--latao);font-weight:700}
+  button.link{background:none;border:none;color:var(--apagado);text-decoration:underline;min-height:36px;padding:6px}
+  :focus-visible{outline:2px solid var(--latao);outline-offset:2px}
+  input{width:100%;background:#081621;border:1px solid var(--linha);border-radius:10px;padding:11px 12px;min-height:44px}
+  label{display:block;font-size:14px;color:var(--apagado);margin:12px 0 5px}
+  .assin{font-size:12px;color:var(--apagado);text-align:center;line-height:1.5}
+  .assin a{color:var(--apagado)}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+  #painel{position:fixed;inset:0;display:grid;place-items:center;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);background:linear-gradient(rgba(8,22,33,.15),rgba(8,22,33,.6));overflow-y:auto}
+  .cartao{width:min(100%,390px);background:var(--mar);border:1px solid var(--linha);border-radius:16px;padding:22px;box-shadow:0 12px 32px rgba(0,0,0,.4)}
+  .logo{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+  .logo h1{font-size:30px;line-height:1}
+  .logo h1 small{display:block;font-size:17px;color:var(--latao);margin-top:3px}
+  .sub{color:var(--apagado);font-size:15px;margin-bottom:6px}
+  .abas{display:flex;gap:4px;background:#081621;border-radius:12px;padding:4px;margin:16px 0 4px}
+  .abas button{flex:1;border:none;background:none;min-height:40px}
+  .abas button[aria-selected=true]{background:var(--casco)}
+  .msg{min-height:20px;font-size:14px;color:var(--erro);margin-top:10px}
+  .linha{display:flex;gap:8px;margin-top:12px}.linha>*{flex:1}
+  .codigo{font-size:52px;letter-spacing:.14em;text-align:center;margin:4px 0;color:var(--latao)}
+  .lista{list-style:none;padding:0;margin:14px 0}
+  .lista li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #1d3a51;font-size:16px}
+  .lista small{margin-left:auto;color:var(--apagado);font-size:13px}
+  .ou{display:flex;align-items:center;gap:10px;color:var(--apagado);font-size:13px;margin-top:14px}.ou::before,.ou::after{content:"";flex:1;border-top:1px solid var(--linha)}
+  .adm{margin-top:14px;padding:10px 12px;border:1px dashed var(--linha);border-radius:10px;font-size:14px;color:var(--apagado)}
+  .placar{display:flex;gap:18px;margin:10px 0 2px}.placar b{font-family:"Saira",system-ui,sans-serif;font-size:26px;display:block;line-height:1}.placar span{font-size:13px;color:var(--apagado)}
+
+  #topo{position:fixed;top:0;left:0;right:0;display:flex;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) 10px 0;justify-content:center;pointer-events:none}
+  .chip{background:rgba(11,30,45,.92);border:2px solid transparent;border-radius:12px;padding:6px 10px;min-width:130px;transition:border-color .2s}
+  .chip.vez{border-color:var(--latao)}
+  .chip.off{opacity:.55}
+  .chip .nome{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+  .chip .nome small{color:var(--apagado)}
+  .barcos{display:flex;gap:3px;margin-top:5px}
+  .barcos i{height:6px;border-radius:2px;background:var(--texto)}
+  .barcos i.af{background:var(--fogo);opacity:.45}
+  #baixo{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(env(safe-area-inset-bottom) + 8px);background:linear-gradient(transparent,rgba(11,30,45,.94) 30%);display:flex;flex-direction:column;gap:8px;align-items:center}
+  #status{font-size:15px;text-align:center;min-height:20px}
+  #status b{color:var(--latao)}
+  .botoes{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  #bandeja{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:640px}
+  #bandeja button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 10px;min-height:48px;font-size:13px}
+  #bandeja button[aria-pressed=true]{border-color:var(--latao);box-shadow:inset 0 0 0 1px var(--latao)}
+  #bandeja button.ok{opacity:.6}
+  .pips{display:flex;gap:2px}.pips i{width:8px;height:5px;background:currentColor;border-radius:1px}
+  #toast{position:fixed;top:calc(env(safe-area-inset-top) + 78px);left:50%;transform:translate(-50%,10px);opacity:0;pointer-events:none;text-align:center;transition:opacity .2s,transform .2s;background:rgba(11,30,45,.92);padding:6px 18px 8px;border-radius:12px;white-space:nowrap}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+  #toast .c{font-size:15px;color:var(--apagado);display:block}
+  #toast .r{font-size:34px;line-height:1.05}
+  .faixa{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 10px);z-index:5;background:var(--latao);color:var(--mar);border-radius:12px;padding:8px 10px 8px 14px;display:flex;gap:10px;align-items:center;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.35);max-width:calc(100% - 20px)}
+  .faixa button{min-height:36px;padding:6px 12px;background:var(--mar);color:var(--texto);border:none}
+  dialog{border:1px solid var(--linha);border-radius:16px;background:var(--mar);color:var(--texto);padding:22px;width:min(92vw,400px);box-shadow:0 10px 40px rgba(0,0,0,.5)}
+  dialog::backdrop{background:rgba(5,14,21,.6)}
+  #som{width:44px;height:44px;padding:0;display:grid;place-items:center}
+  #erro3d{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px;background:var(--mar);z-index:9}
+  #erro3d.on{display:grid}
+  @media (max-width:440px){.chip{min-width:0;flex:1}.chip .nome{max-width:120px}#bandeja button{padding:6px 7px}}
+</style>
+</head>
+<body>
+
+<div id="painel">
+  <!-- Login -->
+  <section class="cartao" id="telaLogin" hidden>
+    <div class="logo">
+      <svg width="52" height="52" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#14324a" stroke="#d4a84a" stroke-width="3"/><path d="M12 38h40l-6 8H18z" fill="#eef3f6"/><path d="M24 38v-7h12v-5h5v12" fill="#eef3f6"/><path d="M32 8v10M32 46v10M8 32h10M46 32h10" stroke="#d4a84a" stroke-width="3" stroke-linecap="round"/></svg>
+      <h1 class="t">Batalha Naval<small>do Riachuelo</small></h1>
+    </div>
+    <p class="sub">Esconda sua frota e afunde a do adversário. Dois almirantes, cada um no seu aparelho.</p>
+    <div id="google" hidden><div id="gBtn" style="display:flex;justify-content:center;min-height:44px;margin-top:16px"></div><p class="ou">ou com usuário e senha</p></div>
+    <div class="abas" role="tablist">
+      <button role="tab" id="abaEntrar" aria-selected="true">Entrar</button>
+      <button role="tab" id="abaCriar" aria-selected="false">Criar conta</button>
+    </div>
+    <form id="fEntrar">
+      <label for="eLogin">Usuário ou e-mail</label><input id="eLogin" autocomplete="username" required>
+      <label for="eSenha">Senha</label><input id="eSenha" type="password" autocomplete="current-password" required>
+      <div class="linha"><button class="prim">Entrar</button></div>
+    </form>
+    <form id="fCriar" hidden>
+      <label for="cUsuario">Usuário</label><input id="cUsuario" autocomplete="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_.]+" title="Letras, números, ponto ou _">
+      <label for="cEmail">E-mail (opcional)</label><input id="cEmail" type="email" autocomplete="email">
+      <label for="cSenha">Senha</label><input id="cSenha" type="password" autocomplete="new-password" required minlength="6">
+      <div class="linha"><button class="prim">Criar conta e jogar</button></div>
+    </form>
+    <p class="msg" id="msgLogin" role="alert"></p>
+    <div class="linha"><button id="btnTreinoLogin">Treinar contra o computador</button></div>
+    <p class="assin" style="margin-top:14px"><a href="/privacidade.html">Privacidade</a> · <a href="https://www.efcsys.com" target="_blank" rel="noopener">by: efcsys</a><br><span class="versao"></span></p>
+  </section>
+
+  <!-- Lobby -->
+  <section class="cartao" id="telaLobby" hidden>
+    <h2 class="t" style="font-size:28px">Almirante <span id="meuNome"></span></h2>
+    <div class="placar" id="placar"></div>
+    <p class="sub" style="margin-top:8px">Crie uma sala e mande o código para o adversário, ou entre numa sala que já existe.</p>
+    <div class="linha"><button class="prim" id="btnCriar">Criar sala</button></div>
+    <form id="fSala" class="linha" style="align-items:end">
+      <div><label for="codSala">Código da sala</label><input id="codSala" maxlength="4" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.2em" required></div>
+      <button>Entrar</button>
+    </form>
+    <div class="linha"><button id="btnTreino">Treinar contra o computador</button></div>
+    <p class="msg" id="msgLobby" role="alert"></p>
+    <div class="adm" id="adm" hidden></div>
+    <div class="linha"><button class="link" id="btnSairConta">Sair da conta</button></div>
+    <p class="assin"><a href="https://www.efcsys.com" target="_blank" rel="noopener">by: efcsys</a><br><span class="versao"></span></p>
+  </section>
+
+  <!-- Sala de espera -->
+  <section class="cartao" id="telaSala" hidden>
+    <p class="sub" style="text-align:center">Código da sala</p>
+    <p class="codigo t" id="codigo"></p>
+    <div class="linha"><button id="btnCopiar">Copiar link para convidar</button></div>
+    <ul class="lista" id="listaJog"></ul>
+    <p class="sub" style="text-align:center">Assim que o adversário entrar, cada um posiciona a sua frota.</p>
+    <p class="msg" id="msgSala" role="alert"></p>
+    <div class="linha"><button class="link" id="btnSairSala">Sair da sala</button></div>
+  </section>
+</div>
+
+<div id="topo" hidden></div>
+<div id="toast" role="status"><span class="c t" id="toastC"></span><span class="r t" id="toastR"></span></div>
+<div id="baixo" hidden>
+  <div id="status"></div>
+  <div id="bandeja" hidden></div>
+  <div class="botoes">
+    <button id="btnGirar" hidden>Girar</button>
+    <button id="btnAleatorio" hidden>Aleatório</button>
+    <button class="prim" id="btnPronto" hidden>Pronto!</button>
+    <button id="btnMexer" hidden>Mexer na frota</button>
+    <button id="btnVista" hidden>Ver minha frota</button>
+    <button class="link" id="btnDesistir" hidden>Desistir</button>
+    <button class="link" id="btnSairTreino" hidden>Sair do treino</button>
+    <button id="som" aria-label="Desligar som" title="Som"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#eef3f6" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#eef3f6"/><path id="somOnda" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path id="somX" d="M16 9l6 6M22 9l-6 6" hidden/></svg></button>
+  </div>
+  <div class="assin"><a href="https://www.efcsys.com" target="_blank" rel="noopener">by: efcsys</a> · <span class="versao"></span></div>
+</div>
+
+<div class="faixa" id="faixaConexao" hidden>Sem conexão. Tentando de novo…</div>
+<div class="faixa" id="faixaVersao" role="status" hidden><span>Nova versão da Batalha Naval: <b id="versaoNova"></b></span><button id="btnDepois" style="background:none;color:var(--mar);text-decoration:underline">Depois</button><button id="btnAtualizar">Atualizar agora</button></div>
+
+<dialog id="fim">
+  <h2 class="t" id="fimTit" style="font-size:34px"></h2>
+  <p class="sub" id="fimSub" style="margin:6px 0 14px"></p>
+  <p class="sub" id="fimAviso" style="margin-bottom:12px"></p>
+  <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+    <button id="fimVer">Ver o mar</button><button id="fimSala">Sair</button><button class="prim" id="fimDeNovo">Revanche</button>
+  </div>
+</dialog>
+
+<div id="erro3d" role="alert">
+  <div>
+    <svg width="120" height="80" viewBox="0 0 150 90" aria-hidden="true"><path d="M0 70 Q18 62 37 70 T75 70 T112 70 T150 70" fill="none" stroke="#2a4a63" stroke-width="3"/><path d="M40 70l14-26h46l-8 26" fill="none" stroke="#eef3f6" stroke-width="3" stroke-linejoin="round" transform="rotate(18 75 60)"/></svg>
+    <h2 class="t" style="font-size:30px;margin-top:12px">Naufrágio no carregamento</h2>
+    <p class="sub" style="margin:8px auto 16px;max-width:330px" id="erro3dTxt">Este aparelho não conseguiu abrir o mar em 3D. Atualize o navegador ou tente de outro aparelho.</p>
+    <button class="prim" onclick="location.reload()">Tentar de novo</button>
+  </div>
+</div>
+
+<script>addEventListener('error', () => { if (!window.__bn) document.getElementById('erro3d').classList.add('on'); });</script>
+<script type="module">
+import * as THREE from '/vendor/three.module.js';
+import { OrbitControls } from '/vendor/OrbitControls.js';
+import { Water } from '/vendor/Water.js';
+import { Sky } from '/vendor/Sky.js';
+import { N, LETRAS, FROTA, TOTAL, coord, celulas, confereFrota, frotaAleatoria, cabeNaFrota, novoMar, atira, tiroDoComputador } from '/logic.js';
+{
+const VERSAO = 'v0.1.0';
+const PREVIEW = !!window.PREVIEW; // prévia publicada sem servidor: só o treino funciona
+document.querySelectorAll('.versao').forEach(e => e.textContent = VERSAO);
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fraco = (navigator.hardwareConcurrency || 4) <= 4 && innerWidth < 800; // celular simples: menos efeitos
+
+// ================= 3D: céu, sol e oceano =================
+const C = 3;                    // tamanho de uma casa
+const GX = { meu: -19, inimigo: 19 }; // centro de cada mar
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: !fraco }); } catch (e) { $('erro3d').classList.add('on'); throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio, fraco ? 1.5 : 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.62;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, 1, 0.5, 20000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.enablePan = false; controls.maxPolarAngle = 1.32; controls.minDistance = 25; controls.maxDistance = 160;
+
+const sol = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(84), THREE.MathUtils.degToRad(200));
+const sky = new Sky(); sky.scale.setScalar(10000);
+const su = sky.material.uniforms;
+su.turbidity.value = 8; su.rayleigh.value = 1.6; su.mieCoefficient.value = 0.005; su.mieDirectionalG.value = 0.8; su.sunPosition.value.copy(sol);
+{ const pm = new THREE.PMREMGenerator(renderer), env = new THREE.Scene(); env.add(sky); scene.environment = pm.fromScene(env).texture; scene.add(sky); }
+const luz = new THREE.DirectionalLight(0xffe2c0, 2.2); luz.position.copy(sol).multiplyScalar(100); scene.add(luz);
+scene.add(new THREE.HemisphereLight(0xbcd6ea, 0x0b2a3a, 0.6));
+
+function normaisDaAgua() { // mapa de normais feito aqui mesmo: ruído que repete sem emenda (várias escalas somadas)
+  const S = 512, h = new Float32Array(S * S), d = new Uint8Array(S * S * 4), suave = t => t * t * (3 - 2 * t);
+  for (const [P, amp] of [[6, 1], [12, .55], [24, .3], [48, .16], [96, .08]]) {
+    const g = Float32Array.from({ length: P * P }, Math.random), cel = S / P;
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const fx = x / cel, fy = y / cel, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = suave(fx - x0), ty = suave(fy - y0), x1 = (x0 + 1) % P, y1 = (y0 + 1) % P;
+      const a = g[x0 + y0 * P] + (g[x1 + y0 * P] - g[x0 + y0 * P]) * tx, b = g[x0 + y1 * P] + (g[x1 + y1 * P] - g[x0 + y1 * P]) * tx;
+      h[x + y * S] += amp * (a + (b - a) * ty);
+    }
+  }
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const dx = h[(x + 1) % S + y * S] - h[(x + S - 1) % S + y * S], dy = h[x + ((y + 1) % S) * S] - h[x + ((y + S - 1) % S) * S];
+    const n = new THREE.Vector3(-dx * 18, -dy * 18, 1).normalize(), i = (x + y * S) * 4;
+    d[i] = (n.x * .5 + .5) * 255; d[i + 1] = (n.y * .5 + .5) * 255; d[i + 2] = (n.z * .5 + .5) * 255; d[i + 3] = 255;
+  }
+  const t = new THREE.DataTexture(d, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
+  return t;
+}
+const agua = new Water(new THREE.PlaneGeometry(10000, 10000), {
+  textureWidth: fraco ? 256 : 512, textureHeight: fraco ? 256 : 512, waterNormals: normaisDaAgua(),
+  sunDirection: sol.clone(), sunColor: 0xfff0dd, waterColor: 0x02283a, distortionScale: 2.6, fog: false,
+});
+agua.rotation.x = -Math.PI / 2; agua.material.uniforms.size.value = 2.5; scene.add(agua);
+
+// ================= grades (carta náutica) =================
+const pos = (g, x, y, h = 0) => new THREE.Vector3(GX[g] + (x - 4.5) * C, h, (y - 4.5) * C);
+const texto = (txt, px, cor = '#eef3f6', w = 256, h = 128) => {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  g.font = `700 ${px}px Saira, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = px / 7; g.strokeStyle = 'rgba(5,20,30,.75)'; g.strokeText(txt, w / 2, h / 2); g.fillStyle = cor; g.fillText(txt, w / 2, h / 2);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+};
+const placa = (txt, px, cor, w, h, larg) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(larg, larg * h / w), new THREE.MeshBasicMaterial({ map: texto(txt, px, cor, w, h), transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; return m; };
+const grades = {};
+function montaGrades() {
+  for (const g of ['meu', 'inimigo']) {
+    const grupo = new THREE.Group(), pts = [], meio = N * C / 2, cor = g === 'meu' ? 0xeef3f6 : 0xd4a84a;
+    for (let i = 0; i <= N; i++) { const k = i * C - meio; pts.push(k, 0, -meio, k, 0, meio, -meio, 0, k, meio, 0, k); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    const linhas = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: cor, transparent: true, opacity: 0.45 }));
+    linhas.position.set(GX[g], 0.12, 0); grupo.add(linhas);
+    for (let i = 0; i < N; i++) {
+      const l = placa(LETRAS[i], 90, '#eef3f6', 128, 128, 2.2); l.position.set(GX[g] - meio - 1.8, 0.15, (i - 4.5) * C); grupo.add(l);
+      const n = placa(String(i + 1), 80, '#eef3f6', 128, 128, 2.2); n.position.set(GX[g] + (i - 4.5) * C, 0.15, -meio - 1.8); grupo.add(n);
+    }
+    const tit = placa(g === 'meu' ? 'SUA FROTA' : 'MAR INIMIGO', 96, g === 'meu' ? '#eef3f6' : '#d4a84a', 1024, 160, 22); tit.position.set(GX[g], 0.15, meio + 4.2); grupo.add(tit);
+    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { // boias nos cantos
+      const boia = new THREE.Mesh(new THREE.SphereGeometry(0.6, 16, 10), new THREE.MeshStandardMaterial({ color: g === 'meu' ? 0xdddddd : 0xd94a2b, roughness: .5 }));
+      boia.position.set(GX[g] + a * meio, 0.2, b * meio); boia.userData.boia = Math.random() * 6; grupo.add(boia);
+    }
+    scene.add(grupo); grades[g] = grupo;
+  }
+}
+document.fonts.load('700 40px Saira').finally(montaGrades);
+
+// ================= navios (modelos feitos em código) =================
+const matCasco = new THREE.MeshStandardMaterial({ color: 0x5d6a73, roughness: .55, metalness: .35 });
+const matConves = new THREE.MeshStandardMaterial({ color: 0x77736a, roughness: .8 });
+const matTorre = new THREE.MeshStandardMaterial({ color: 0x8a959c, roughness: .5, metalness: .3 });
+const matEscuro = new THREE.MeshStandardMaterial({ color: 0x1f262b, roughness: .4, metalness: .5 });
+const matLinha = new THREE.MeshStandardMaterial({ color: 0x7a2a22, roughness: .7 });
+function caixa(w, h, d, mat, x, y, z) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); return m; }
+function cilindro(r1, r2, h, mat, x, y, z) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, 14), mat); m.position.set(x, y, z); return m; }
+function torreta(x, canos, escala = 1) {
+  const t = new THREE.Group();
+  t.add(cilindro(0.42 * escala, 0.48 * escala, 0.2, matTorre, 0, 0.1, 0));
+  t.add(caixa(0.9 * escala, 0.38 * escala, 0.75 * escala, matTorre, 0, 0.36 * escala, 0));
+  for (let i = 0; i < canos; i++) { const c = cilindro(0.05, 0.06, 1.3 * escala, matEscuro, 0.85 * escala, 0.38 * escala, (i - (canos - 1) / 2) * 0.2 * escala); c.rotation.z = Math.PI / 2 - 0.06; t.add(c); }
+  t.position.x = x; return t;
+}
+function criaNavio(id) {
+  const tam = FROTA.find(f => f.id === id).tam, L = tam * C * 0.92, B = Math.min(1.5, 0.55 + tam * 0.2), g = new THREE.Group(), corpo = new THREE.Group(); g.add(corpo);
+  if (id === 'jequitinhonha') { // submarino
+    const c = new THREE.Mesh(new THREE.CapsuleGeometry(B * 0.42, L - B, 6, 16), matEscuro); c.rotation.z = Math.PI / 2; c.position.y = 0.05; corpo.add(c);
+    corpo.add(caixa(1.2, 0.9, 0.4, matEscuro, L * 0.08, 0.6, 0), caixa(0.2, 0.6, 0.12, matEscuro, L * 0.08 + 0.3, 1.2, 0));
+    const leme = caixa(0.6, 0.6, 0.06, matEscuro, -L / 2 + 0.4, 0.2, 0); corpo.add(leme);
+    g.userData = { id, tam, base: -0.1 }; return g;
+  }
+  const s = new THREE.Shape(), p = B * 1.6;
+  s.moveTo(-L / 2, -B / 2 * 0.85); s.lineTo(L / 2 - p, -B / 2); s.quadraticCurveTo(L / 2 - p * 0.3, -B / 2 * 0.7, L / 2, 0);
+  s.quadraticCurveTo(L / 2 - p * 0.3, B / 2 * 0.7, L / 2 - p, B / 2); s.lineTo(-L / 2, B / 2 * 0.85); s.quadraticCurveTo(-L / 2 - 0.25, 0, -L / 2, -B / 2 * 0.85);
+  const h = 0.55 + tam * 0.08;
+  const casco = new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 2 }); casco.rotateX(-Math.PI / 2); casco.translate(0, -0.45, 0);
+  corpo.add(new THREE.Mesh(casco, matCasco));
+  const faixa = new THREE.ExtrudeGeometry(s, { depth: 0.12, bevelEnabled: false }); faixa.rotateX(-Math.PI / 2); faixa.scale(1.012, 1, 1.03); faixa.translate(0, -0.42, 0); corpo.add(new THREE.Mesh(faixa, matLinha));
+  const topo = h - 0.4;
+  const conves = new THREE.ShapeGeometry(s); conves.rotateX(-Math.PI / 2); conves.scale(0.97, 1, 0.92); conves.translate(0, topo + 0.06, 0); corpo.add(new THREE.Mesh(conves, matConves));
+  const sup = (w, hh, d, x, y) => corpo.add(caixa(w, hh, d, matTorre, x, topo + y + hh / 2, 0));
+  if (tam >= 4) { // encouraçado / cruzador
+    sup(L * 0.22, 0.7, B * 0.7, -L * 0.02, 0); sup(L * 0.12, 0.6, B * 0.55, L * 0.02, 0.7); corpo.add(caixa(L * 0.1, 0.18, B * 0.57, matEscuro, L * 0.02, topo + 1.15, 0));
+    corpo.add(cilindro(0.3, 0.36, 1.3, matTorre, -L * 0.12, topo + 1.3, 0));
+    if (tam === 5) corpo.add(cilindro(0.3, 0.36, 1.2, matTorre, -L * 0.2, topo + 1.2, 0));
+    corpo.add(cilindro(0.05, 0.07, 2.6, matEscuro, L * 0.05, topo + 2.4, 0), caixa(0.06, 0.06, 1.4, matEscuro, L * 0.05, topo + 3.1, 0));
+    corpo.add(torreta(L * 0.3, 3, 1.1)); if (tam === 5) { const t2 = torreta(L * 0.18, 3, 1.1); t2.position.y = 0.35; corpo.add(t2); }
+    const ré = torreta(-L * 0.33, tam === 5 ? 3 : 2, 1.05); ré.rotation.y = Math.PI; corpo.add(ré);
+  } else if (tam === 3) { // fragata com convoo
+    sup(L * 0.3, 0.8, B * 0.75, -L * 0.02, 0); sup(L * 0.14, 0.5, B * 0.6, L * 0.06, 0.8); corpo.add(caixa(L * 0.12, 0.16, B * 0.62, matEscuro, L * 0.06, topo + 1.15, 0));
+    corpo.add(cilindro(0.04, 0.06, 2, matEscuro, 0, topo + 2.1, 0), torreta(L * 0.3, 1, 0.9));
+    corpo.add(caixa(L * 0.25, 0.02, B * 0.7, new THREE.MeshStandardMaterial({ color: 0x4a5258, roughness: .9 }), -L * 0.33, topo + 0.08, 0));
+  } else { // corveta
+    sup(L * 0.28, 0.6, B * 0.7, -L * 0.05, 0); corpo.add(caixa(L * 0.14, 0.14, B * 0.72, matEscuro, -L * 0.02, topo + 0.5, 0));
+    corpo.add(cilindro(0.04, 0.05, 1.5, matEscuro, -L * 0.08, topo + 1.3, 0), torreta(L * 0.25, 1, 0.75));
+  }
+  corpo.traverse(o => { if (o.isMesh) o.castShadow = false; });
+  g.userData = { id, tam, base: 0 }; return g;
+}
+const colocaNavio = (g, mar, n) => {
+  const cs = celulas(n), [x0, y0] = cs[0], [x1, y1] = cs[cs.length - 1];
+  g.position.copy(pos(mar, (x0 + x1) / 2, (y0 + y1) / 2, g.userData.base));
+  g.rotation.y = n.horiz ? 0 : -Math.PI / 2;
+};
+
+// ================= efeitos: partículas, tiros, explosões =================
+function textoBolinha() { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.4, 'rgba(255,255,255,.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
+const bolinha = textoBolinha();
+function sistema(max, tamanho, aditivo) {
+  const geo = new THREE.BufferGeometry(), p = new Float32Array(max * 3), c = new Float32Array(max * 4);
+  geo.setAttribute('position', new THREE.BufferAttribute(p, 3)); geo.setAttribute('color', new THREE.BufferAttribute(c, 4));
+  const mat = new THREE.PointsMaterial({ size: tamanho, map: bolinha, vertexColors: true, transparent: true, depthWrite: false, blending: aditivo ? THREE.AdditiveBlending : THREE.NormalBlending });
+  const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; scene.add(pts);
+  const ps = []; for (let i = 0; i < max; i++) ps.push({ vida: 0 });
+  let prox = 0;
+  return {
+    solta(o, v, vida, cor, grav = 0, cresce = 0) { const q = ps[prox]; prox = (prox + 1) % max; Object.assign(q, { x: o.x, y: o.y, z: o.z, vx: v.x, vy: v.y, vz: v.z, vida, total: vida, cor, grav }); },
+    passo(dt) {
+      for (let i = 0; i < max; i++) {
+        const q = ps[i];
+        if (q.vida <= 0) { c[i * 4 + 3] = 0; continue; }
+        q.vida -= dt; q.vy -= q.grav * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
+        if (q.grav && q.y < 0) q.vida = 0;
+        const k = Math.max(0, q.vida / q.total);
+        p[i * 3] = q.x; p[i * 3 + 1] = q.y; p[i * 3 + 2] = q.z;
+        c[i * 4] = q.cor[0]; c[i * 4 + 1] = q.cor[1]; c[i * 4 + 2] = q.cor[2]; c[i * 4 + 3] = q.cor[3] * (k < .7 ? k / .7 : 1);
+      }
+      geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = true;
+    },
+  };
+}
+const fumaca = sistema(fraco ? 500 : 1400, 3.2, false), fogo = sistema(fraco ? 300 : 700, 1.5, true), espuma = sistema(600, 0.9, false);
+const rnd = (a, b) => a + Math.random() * (b - a), V = (x, y, z) => ({ x, y, z });
+const incendios = []; // focos de fogo que ficam queimando
+const efeitos = new THREE.Group(); scene.add(efeitos);
+const animacoes = [];
+const anima = (dur, f, atraso = 0) => new Promise(ok => { if (calmo) { f(1); return ok(); } animacoes.push({ t0: performance.now() + atraso, dur, f, ok }); });
+
+function respingo(p) {
+  for (let i = 0; i < 70; i++) { const a = rnd(0, 6.28), r = rnd(0.5, 2.6); espuma.solta(V(p.x, 0.2, p.z), V(Math.cos(a) * r, rnd(4, 11), Math.sin(a) * r), rnd(0.8, 1.5), [1, 1, 1, .9], 14); }
+  const anel = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.8, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false }));
+  anel.rotation.x = -Math.PI / 2; anel.position.set(p.x, 0.15, p.z); efeitos.add(anel);
+  anima(1100, k => { anel.scale.setScalar(1 + k * 3); anel.material.opacity = 0.8 * (1 - k); }).then(() => { efeitos.remove(anel); anel.geometry.dispose(); });
+  som('agua');
+}
+const clarao = new THREE.PointLight(0xff9a4a, 0, 30, 2); scene.add(clarao);
+function explosao(p, grande) {
+  for (let i = 0; i < (grande ? 90 : 50); i++) { const a = rnd(0, 6.28), r = rnd(0.5, grande ? 5 : 3); fogo.solta(V(p.x, 0.6, p.z), V(Math.cos(a) * r, rnd(2, 8), Math.sin(a) * r), rnd(0.35, 0.8), [1, rnd(.45, .75), .2, 1], 6); }
+  for (let i = 0; i < 20; i++) fumaca.solta(V(p.x + rnd(-.6, .6), 1, p.z + rnd(-.6, .6)), V(rnd(-.6, .6), rnd(1.5, 3), rnd(-.6, .6)), rnd(2, 3.5), [.18, .17, .16, .7]);
+  clarao.position.set(p.x, 3, p.z); anima(500, k => clarao.intensity = 400 * (1 - k));
+  tremor = grande ? 0.9 : 0.5; som('fogo');
+}
+function marcador(mar, x, y, acerto) { // pino como no jogo de tabuleiro: branco na água, vermelho no acerto
+  const g = new THREE.Group(), cor = acerto ? 0xd9362b : 0xf2f2f2;
+  g.add(cilindro(0.22, 0.28, 0.5, new THREE.MeshStandardMaterial({ color: cor, roughness: .45 }), 0, 0.15, 0));
+  const topo = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 8), new THREE.MeshStandardMaterial({ color: cor, roughness: .45 })); topo.position.y = 0.45; g.add(topo);
+  g.position.copy(pos(mar, x, y)); g.userData.boia = Math.random() * 6; marcadores.add(g);
+  if (acerto) incendios.push({ p: pos(mar, x, y, 0.8), mar });
+}
+const marcadores = new THREE.Group(); scene.add(marcadores);
+const bala = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd08a })); bala.visible = false; scene.add(bala);
+async function disparo(de, para) {
+  if (calmo) return;
+  const o = pos(de, 4.5, 4.5, 2), alvo = para.clone(), alt = 14 + o.distanceTo(alvo) * 0.15;
+  bala.visible = true; som('tiro');
+  await anima(850, k => { bala.position.lerpVectors(o, alvo, k); bala.position.y = o.y * (1 - k) + 4 * alt * k * (1 - k); if (Math.random() < .6) fumaca.solta(bala.position, V(0, .3, 0), .8, [.8, .8, .8, .35]); });
+  bala.visible = false;
+}
+let tremor = 0;
+
+// ================= som (gerado na hora, sem arquivos) =================
+let audio = null, somLigado = true; try { somLigado = localStorage.getItem('bn-som') !== '0'; } catch {}
+function som(tipo) {
+  if (!somLigado) return;
+  try { audio ||= new AudioContext(); } catch { return; }
+  const t = audio.currentTime, dur = { tiro: .5, agua: .9, fogo: 1.4 }[tipo], b = audio.createBuffer(1, audio.sampleRate * dur, audio.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, tipo === 'agua' ? 2 : 3);
+  const src = audio.createBufferSource(), f = audio.createBiquadFilter(), v = audio.createGain();
+  src.buffer = b; f.type = tipo === 'agua' ? 'bandpass' : 'lowpass'; f.frequency.value = { tiro: 900, agua: 1400, fogo: 260 }[tipo]; v.gain.value = { tiro: .35, agua: .5, fogo: 1 }[tipo];
+  src.connect(f).connect(v).connect(audio.destination); src.start(t);
+}
+function ajustaSom() { $('somOnda').hidden = !somLigado; $('somX').hidden = somLigado; $('som').setAttribute('aria-label', somLigado ? 'Desligar som' : 'Ligar som'); }
+$('som').onclick = () => { somLigado = !somLigado; try { localStorage.setItem('bn-som', somLigado ? '1' : '0'); } catch {} ajustaSom(); }; ajustaSom();
+
+// ================= câmera =================
+let foco = 'meu', camAlvo = null;
+function enquadra(qual, rapido) {
+  foco = qual;
+  const w = innerWidth, h = innerHeight, t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const emPe = w < h, larg = qual === 'ambos' ? 84 : emPe ? 37 : 42, prof = 44;
+  const d = Math.max(prof * 0.62 / t, larg / 2 / (t * camera.aspect));
+  // em pé: câmera mais de cima e o mar mais para o alto da tela (embaixo ficam os botões)
+  const centro = new THREE.Vector3(qual === 'ambos' ? 0 : GX[qual], 0, emPe ? 9 : 5), ang = emPe ? 1.2 : 1.0;
+  const dir = new THREE.Vector3(0, Math.sin(ang), Math.cos(ang));
+  camAlvo = { alvo: centro, pos: centro.clone().addScaledVector(dir, d), rapido: rapido || calmo };
+  controls.maxDistance = d * 1.6;
+}
+function ajusta() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); enquadra(focoIdeal(), true); }
+const largo = () => innerWidth / innerHeight > 1.25;
+function focoIdeal() {
+  if (!vista || vista.fase === 'espera') return largo() ? 'ambos' : 'meu';
+  if (vista.fase === 'posicionando') return 'meu';
+  if (largo()) return 'ambos';
+  return vistaManual || (vista.fase === 'batalha' && vista.vez !== vista.eu ? 'meu' : 'inimigo');
+}
+let vistaManual = null;
+$('btnVista').onclick = () => { vistaManual = foco === 'meu' ? 'inimigo' : 'meu'; enquadra(vistaManual); textoVista(); };
+const textoVista = () => { $('btnVista').textContent = foco === 'meu' ? 'Ver mar inimigo' : 'Ver minha frota'; };
+
+// ================= laço de desenho =================
+let ultimo = performance.now(), giroMenu = 0;
+renderer.setAnimationLoop(now => {
+  const dt = Math.min(0.05, (now - ultimo) / 1000); ultimo = now;
+  for (let i = animacoes.length - 1; i >= 0; i--) { const a = animacoes[i], k = Math.min(1, Math.max(0, (now - a.t0) / a.dur)); if (now >= a.t0) a.f(k); if (k >= 1) { animacoes.splice(i, 1); a.ok(); } }
+  agua.material.uniforms.time.value += dt * 0.5;
+  const s = now / 1000;
+  for (const g of navios.values()) { const c = g.children[0]; if (!g.userData.afundado) { c.rotation.x = Math.sin(s * 0.9 + g.position.x) * 0.025; c.rotation.z = Math.sin(s * 0.7 + g.position.z) * 0.012; c.position.y = Math.sin(s * 1.1 + g.position.x * .3) * 0.06; } }
+  for (const g of naviosInimigos.values()) { const c = g.children[0]; c.position.y = Math.sin(s * 0.5 + g.position.x) * 0.04 + c.userData.afunda; }
+  for (const m of marcadores.children) m.position.y = Math.sin(s * 1.6 + m.userData.boia) * 0.06;
+  for (const gr of Object.values(grades)) for (const b of gr.children) if (b.userData.boia !== undefined) b.position.y = 0.2 + Math.sin(s * 1.4 + b.userData.boia) * 0.12;
+  if (!calmo) for (const f of incendios) {
+    if (Math.random() < (fraco ? .25 : .5)) fumaca.solta(V(f.p.x + rnd(-.3, .3), f.p.y + .5, f.p.z + rnd(-.3, .3)), V(rnd(-.2, .4), rnd(1.2, 2.2), rnd(-.3, .1)), rnd(2.5, 4), [.12, .12, .12, .5]);
+    if (Math.random() < .7) fogo.solta(V(f.p.x + rnd(-.25, .25), f.p.y, f.p.z + rnd(-.25, .25)), V(rnd(-.2, .2), rnd(1, 2), rnd(-.2, .2)), rnd(.3, .6), [1, rnd(.4, .7), .15, .9]);
+  }
+  fumaca.passo(dt); fogo.passo(dt); espuma.passo(dt);
+  if (camAlvo) { const k = camAlvo.rapido ? 1 : 1 - Math.exp(-dt * 4); controls.target.lerp(camAlvo.alvo, k); camera.position.lerp(camAlvo.pos, k); if (camera.position.distanceTo(camAlvo.pos) < 0.05) camAlvo = null; }
+  if (!$('painel').hidden && !calmo) { giroMenu += dt * 0.05; const r = 70; controls.target.set(0, 0, 0); camera.position.set(Math.sin(giroMenu) * r, 34, Math.cos(giroMenu) * r); camAlvo = null; }
+  controls.update();
+  if (tremor > 0) { camera.position.x += rnd(-1, 1) * tremor * 0.3; camera.position.y += rnd(-1, 1) * tremor * 0.3; tremor = Math.max(0, tremor - dt * 2.5); }
+  renderer.render(scene, camera);
+});
+
+// ================= estado mostrado (vale para online e treino) =================
+// vista = { fase, eu, vez, jogadores, minhaFrota, meuMar, marInimigo, afundadosInimigo, frotaInimiga, ultima, vencedor, desistiu, codigo, dono }
+let vista = null, treino = null, aguardando = false;
+const navios = new Map();          // meus navios (id → modelo)
+const naviosInimigos = new Map();  // navios do outro que já afundaram (ou todos, no fim)
+let frotaRascunho = [], selecionado = null, desenhadoMeu = [], desenhadoInimigo = [], partidaAtual = null;
+
+function limpaMar() {
+  for (const g of [...navios.values(), ...naviosInimigos.values()]) scene.remove(g);
+  navios.clear(); naviosInimigos.clear(); marcadores.clear(); incendios.length = 0; desenhadoMeu = []; desenhadoInimigo = [];
+}
+function frotaDecorativa() { limpaMar(); for (const n of frotaAleatoria()) { const g = criaNavio(n.id); colocaNavio(g, 'meu', n); scene.add(g); navios.set(n.id, g); } }
+
+function desenhaMinhaFrota(frota) {
+  for (const n of frota) {
+    let g = navios.get(n.id); if (!g) { g = criaNavio(n.id); scene.add(g); navios.set(n.id, g); }
+    colocaNavio(g, 'meu', n); g.visible = true;
+  }
+  for (const [id, g] of navios) if (!frota.some(n => n.id === id)) g.visible = false;
+}
+async function afundaMeu(id) {
+  const g = navios.get(id); if (!g || g.userData.afundado) return; g.userData.afundado = true;
+  const c = g.children[0], z0 = c.rotation.z;
+  await anima(2600, k => { c.position.y = -1.1 * k; c.rotation.z = z0 + 0.12 * k; c.rotation.x = -0.1 * k; });
+}
+function revelaInimigo(n, animar) {
+  if (naviosInimigos.has(n.id)) return;
+  const g = criaNavio(n.id); colocaNavio(g, 'inimigo', n); const c = g.children[0]; c.userData.afunda = animar ? 0 : -0.9; c.rotation.z = animar ? 0 : 0.12;
+  scene.add(g); naviosInimigos.set(n.id, g);
+  if (animar) anima(2600, k => { c.userData.afunda = -0.9 * k; c.rotation.z = 0.12 * k; });
+}
+
+async function aplica(v) {
+  const antes = vista; vista = v;
+  if (!v) { partidaAtual = null; frotaDecorativa(); return mostra(treino ? null : 'telaLobby'); }
+  if (v.fase === 'espera') { mostraSala(); return mostra('telaSala'); }
+  mostra(null);
+  if (v.fase === 'posicionando') {
+    if (antes?.fase !== 'posicionando') { limpaMar(); frotaRascunho = v.minhaFrota ? [...v.minhaFrota] : []; selecionado = FROTA.find(f => !frotaRascunho.some(n => n.id === f.id))?.id || null; vistaManual = null; if ($('fim').open) $('fim').close(); }
+    desenhaMinhaFrota(frotaRascunho); enquadra('meu');
+  } else {
+    if (partidaAtual !== v.codigo + JSON.stringify(v.minhaFrota)) { limpaMar(); partidaAtual = v.codigo + JSON.stringify(v.minhaFrota); desenhaMinhaFrota(v.minhaFrota); vistaManual = null; }
+    const novos = (arr, des) => arr ? [...arr.keys()].filter(i => arr[i] && !des[i]) : [];
+    const nMeu = novos(v.meuMar, desenhadoMeu), nIni = novos(v.marInimigo, desenhadoInimigo);
+    const animar = antes && antes.fase === 'batalha' && nMeu.length + nIni.length === 1 && v.ultima;
+    if (animar) {
+      const meu = nIni.length === 1, i = meu ? nIni[0] : nMeu[0], x = i % N, y = Math.floor(i / N), mar = meu ? 'inimigo' : 'meu', acerto = (meu ? v.marInimigo : v.meuMar)[i] === 2;
+      (meu ? desenhadoInimigo : desenhadoMeu)[i] = 1;
+      if (!largo() && !meu && !vistaManual) { enquadra('meu'); await espera(350); }
+      await disparo(meu ? 'meu' : 'inimigo', pos(mar, x, y));
+      if (acerto) explosao(pos(mar, x, y), v.ultima.r === 'afundou'); else respingo(pos(mar, x, y));
+      marcador(mar, x, y, acerto);
+      const nome = v.ultima.navio && FROTA.find(f => f.id === v.ultima.navio).nome;
+      aviso(coord(x, y) + (meu ? '' : ' · tiro inimigo'), v.ultima.r === 'afundou' ? `Afundou o ${nome}!` : acerto ? 'Fogo!' : 'Água!', acerto ? 'var(--fogo)' : 'var(--texto)');
+      if (acerto && navigator.vibrate) navigator.vibrate(v.ultima.r === 'afundou' ? [60, 40, 120] : 40);
+    } else {
+      for (const i of nMeu) { desenhadoMeu[i] = 1; marcador('meu', i % N, Math.floor(i / N), v.meuMar[i] === 2); }
+      for (const i of nIni) { desenhadoInimigo[i] = 1; marcador('inimigo', i % N, Math.floor(i / N), v.marInimigo[i] === 2); }
+    }
+    for (const n of v.afundadosInimigo) revelaInimigo(n, animar && v.ultima?.navio === n.id);
+    for (const n of v.minhaFrota) if (celulas(n).every(([x, y]) => v.meuMar[x + y * N] === 2)) { if (animar && v.ultima.navio === n.id) afundaMeu(n.id); else if (!navios.get(n.id).userData.afundado) { navios.get(n.id).userData.afundado = true; navios.get(n.id).children[0].position.y = -1.1; } }
+    if (v.fase === 'fim') for (const n of v.frotaInimiga || []) if (!naviosInimigos.has(n.id)) { revelaInimigo(n, false); naviosInimigos.get(n.id).children[0].userData.afunda = 0; naviosInimigos.get(n.id).children[0].rotation.z = 0; }
+    if (antes?.vez !== v.vez && !animar) vistaManual = null;
+    if (v.fase === 'batalha') setTimeout(() => { if (vista === v) enquadra(focoIdeal()); textoVista(); }, animar ? 1100 : 0);
+  }
+  aguardando = false;
+  hud();
+  if (v.fase === 'fim' && antes?.fase !== 'fim') setTimeout(mostraFim, antes?.fase === 'batalha' ? 1800 : 0);
+  if (v.fase !== 'fim' && $('fim').open) $('fim').close();
+}
+const espera = ms => new Promise(ok => setTimeout(ok, ms));
+
+// ================= HUD =================
+const op = () => vista.jogadores.find(p => p.id !== vista.eu);
+const restantes = (frota, tiros) => FROTA.map(f => { const n = frota?.find(n => n.id === f.id); return { tam: f.tam, af: !!n && celulas(n).every(([x, y]) => tiros?.[x + y * N] === 2) }; });
+function hud() {
+  const v = vista, o = op(), eu = v.jogadores.find(p => p.id === v.eu);
+  const barcos = lista => `<div class="barcos">${lista.map(b => `<i class="${b.af ? 'af' : ''}" style="width:${b.tam * 7}px"></i>`).join('')}</div>`;
+  const meus = restantes(v.minhaFrota || frotaRascunho, v.meuMar), deles = FROTA.map(f => ({ tam: f.tam, af: v.afundadosInimigo.some(n => n.id === f.id) }));
+  const chip = (p, lista, vez, extra) => `<div class="chip ${vez ? 'vez' : ''} ${p?.online === false ? 'off' : ''}"><div class="nome">${esc(p?.nome || '…')} <small>${extra}</small></div>${v.fase === 'posicionando' ? '' : barcos(lista)}</div>`;
+  $('topo').innerHTML = chip(eu, meus, v.vez === v.eu, '(você)') + chip(o, deles, v.vez === o?.id, o?.online === false ? '(desconectou)' : v.fase === 'posicionando' ? (o?.pronto ? '· pronto' : '· posicionando') : '');
+  const posic = v.fase === 'posicionando', pronto = posic && !!v.minhaFrota;
+  $('bandeja').hidden = !posic || pronto; $('btnGirar').hidden = $('btnAleatorio').hidden = !posic || pronto; $('btnPronto').hidden = !posic || pronto; $('btnMexer').hidden = !pronto;
+  $('btnVista').hidden = v.fase === 'posicionando' || largo(); $('btnDesistir').hidden = v.fase !== 'batalha'; $('btnSairTreino').hidden = !treino;
+  $('btnPronto').disabled = frotaRascunho.length < FROTA.length; $('btnGirar').disabled = !selecionado;
+  if (posic && !pronto) $('bandeja').innerHTML = FROTA.map(f => `<button data-id="${f.id}" aria-pressed="${selecionado === f.id}" class="${frotaRascunho.some(n => n.id === f.id) ? 'ok' : ''}"><span>${f.nome}</span><span class="pips">${'<i></i>'.repeat(f.tam)}</span></button>`).join('');
+  const minha = v.vez === v.eu;
+  $('status').innerHTML = pronto ? `Frota pronta. Esperando <b>${esc(o?.nome || 'o adversário')}</b> posicionar.`
+    : posic ? (selecionado ? `Toque no mar para posicionar o <b>${FROTA.find(f => f.id === selecionado).nome}</b>. Toque num navio já posto para girar.` : 'Tudo no lugar. Toque em <b>Pronto!</b> para começar.')
+    : v.fase === 'fim' ? 'Fim da batalha.'
+    : minha ? '<b>Sua vez</b>: escolha uma casa no mar inimigo. Acertou, atira de novo.'
+    : `Vez de <b>${esc(o?.nome)}</b>${o?.online === false ? ' (desconectou, esperando voltar)' : ''}…`;
+}
+$('bandeja').onclick = e => { const b = e.target.closest('button'); if (!b) return; selecionado = b.dataset.id; hud(); };
+function girar() {
+  const n = frotaRascunho.find(n => n.id === selecionado); if (!n) return;
+  const novo = { ...n, horiz: !n.horiz };
+  if (!cabeNaFrota(frotaRascunho, novo)) { // tenta encaixar para dentro do mar
+    const tam = FROTA.find(f => f.id === n.id).tam; novo.x = Math.min(novo.x, novo.horiz ? N - tam : N - 1); novo.y = Math.min(novo.y, novo.horiz ? N - 1 : N - tam);
+    if (!cabeNaFrota(frotaRascunho, novo)) return aviso('', 'Não cabe girado', 'var(--erro)');
+  }
+  frotaRascunho = frotaRascunho.map(m => m.id === n.id ? novo : m); desenhaMinhaFrota(frotaRascunho); hud();
+}
+$('btnGirar').onclick = () => { const n = frotaRascunho.find(n => n.id === selecionado); if (n) girar(); else { horizNovo = !horizNovo; atualizaFantasma(); } };
+$('btnAleatorio').onclick = () => { frotaRascunho = frotaAleatoria(); selecionado = null; desenhaMinhaFrota(frotaRascunho); fantasma.visible = false; hud(); };
+$('btnPronto').onclick = () => manda({ t: 'posicionar', frota: frotaRascunho });
+$('btnMexer').onclick = () => manda({ t: 'desfazer' });
+$('btnDesistir').onclick = () => { if (confirm('Desistir desta batalha? Conta como derrota.')) manda({ t: 'desistir' }); };
+function sairTreino() { treino = null; if ($('fim').open) $('fim').close(); if (sessao && !PREVIEW) conecta(); else aplica(null); }
+$('btnSairTreino').onclick = sairTreino;
+addEventListener('keydown', e => { if ((e.key === 'r' || e.key === 'R') && vista?.fase === 'posicionando' && !vista.minhaFrota) $('btnGirar').click(); });
+
+let avisoT;
+function aviso(c, r, cor) { $('toastC').textContent = c; $('toastR').textContent = r; $('toastR').style.color = cor; $('toast').classList.add('on'); clearTimeout(avisoT); avisoT = setTimeout(() => $('toast').classList.remove('on'), 1600); }
+
+function mostraFim() {
+  const v = vista, venci = v.vencedor === v.eu, o = op();
+  const meusTiros = (v.marInimigo || []).filter(Boolean).length, acertos = (v.marInimigo || []).filter(t => t === 2).length;
+  $('fimTit').textContent = venci ? 'Vitória!' : 'Derrota';
+  $('fimTit').style.color = venci ? 'var(--latao)' : 'var(--texto)';
+  $('fimSub').textContent = v.desistiu ? (venci ? `${o?.nome || 'O adversário'} desistiu da batalha.` : 'Você desistiu da batalha.')
+    : (venci ? `Você afundou a frota de ${o?.nome}` : `${o?.nome} afundou a sua frota`) + ` · ${meusTiros} tiros, ${acertos} acertos (${meusTiros ? Math.round(acertos / meusTiros * 100) : 0}%).`;
+  const pediu = v.jogadores.find(p => p.id === v.eu)?.revanche, outroPediu = o?.revanche;
+  $('fimDeNovo').disabled = !!pediu || !o; $('fimDeNovo').textContent = pediu ? 'Revanche pedida' : 'Revanche';
+  $('fimAviso').textContent = !o ? 'O adversário saiu da sala.' : outroPediu ? `${o.nome} quer revanche!` : pediu ? `Esperando ${o.nome} aceitar.` : '';
+  if (!$('fim').open) $('fim').showModal();
+}
+$('fimVer').onclick = () => { $('fim').close(); enquadra(largo() ? 'ambos' : 'inimigo'); $('btnVista').hidden = largo(); };
+$('fimDeNovo').onclick = () => manda({ t: 'revanche' });
+$('fimSala').onclick = () => { $('fim').close(); if (treino) sairTreino(); else manda({ t: 'sair' }); };
+
+// ================= toque no mar =================
+const fantasma = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x5ee08a, transparent: true, opacity: .35, depthWrite: false }));
+fantasma.rotation.x = -Math.PI / 2; fantasma.visible = false; scene.add(fantasma);
+const mira = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.25, 4, 1), new THREE.MeshBasicMaterial({ color: 0xd4a84a, transparent: true, opacity: .9, depthWrite: false }));
+mira.rotation.set(-Math.PI / 2, 0, Math.PI / 4); mira.visible = false; scene.add(mira);
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), plano = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), ponto = new THREE.Vector3();
+let horizNovo = true, ultimaCasa = null;
+function casaNoPonteiro(e) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  if (!ray.ray.intersectPlane(plano, ponto)) return null;
+  for (const g of ['meu', 'inimigo']) {
+    const x = Math.floor((ponto.x - GX[g]) / C + 5), y = Math.floor(ponto.z / C + 5);
+    if (x >= 0 && y >= 0 && x < N && y < N) return { g, x, y };
+  }
+  return null;
+}
+function posicaoPara(id, x, y, horiz) { const tam = FROTA.find(f => f.id === id).tam, k = Math.floor((tam - 1) / 2); return horiz ? { id, horiz, x: Math.max(0, Math.min(N - tam, x - k)), y } : { id, horiz, x, y: Math.max(0, Math.min(N - tam, y - k)) }; }
+function atualizaFantasma() {
+  const c = ultimaCasa;
+  if (!c || c.g !== 'meu' || vista?.fase !== 'posicionando' || vista.minhaFrota || !selecionado) return fantasma.visible = false;
+  const ja = frotaRascunho.find(n => n.id === selecionado), n = posicaoPara(selecionado, c.x, c.y, ja ? ja.horiz : horizNovo), cs = celulas(n);
+  const [a, b] = [cs[0], cs[cs.length - 1]];
+  fantasma.position.copy(pos('meu', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0.14)); fantasma.scale.set((Math.abs(b[0] - a[0]) + 1) * C, (Math.abs(b[1] - a[1]) + 1) * C, 1);
+  fantasma.material.color.set(cabeNaFrota(frotaRascunho, n) ? 0x5ee08a : 0xff5a4a); fantasma.visible = true;
+}
+function noNavio(x, y) { return frotaRascunho.find(n => celulas(n).some(([a, b]) => a === x && b === y)); }
+function toque(c) {
+  const v = vista; if (!v || !c) return;
+  if (v.fase === 'posicionando' && !v.minhaFrota && c.g === 'meu') {
+    const em = noNavio(c.x, c.y);
+    if (em && em.id === selecionado) return girar();
+    if (em) { selecionado = em.id; hud(); return atualizaFantasma(); }
+    if (!selecionado) return;
+    const ja = frotaRascunho.find(n => n.id === selecionado), n = posicaoPara(selecionado, c.x, c.y, ja ? ja.horiz : horizNovo);
+    if (!cabeNaFrota(frotaRascunho, n)) return aviso('', 'Não cabe aí', 'var(--erro)');
+    frotaRascunho = [...frotaRascunho.filter(m => m.id !== n.id), n];
+    desenhaMinhaFrota(frotaRascunho);
+    selecionado = ja ? selecionado : FROTA.find(f => !frotaRascunho.some(m => m.id === f.id))?.id || null;
+    fantasma.visible = false; return hud();
+  }
+  if (v.fase === 'batalha' && v.vez === v.eu && c.g === 'inimigo' && !aguardando) {
+    if (v.marInimigo[c.x + c.y * N]) return aviso(coord(c.x, c.y), 'Já atirou aí', 'var(--apagado)');
+    aguardando = true; mira.visible = false; manda({ t: 'atirar', x: c.x, y: c.y });
+  }
+}
+let down = null;
+renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; });
+renderer.domElement.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return;
+  ultimaCasa = casaNoPonteiro(e); atualizaFantasma();
+  const c = ultimaCasa, v = vista;
+  mira.visible = !!(c && v?.fase === 'batalha' && v.vez === v.eu && c.g === 'inimigo' && !v.marInimigo[c.x + c.y * N] && !aguardando);
+  if (mira.visible) mira.position.copy(pos('inimigo', c.x, c.y, 0.16));
+  renderer.domElement.style.cursor = mira.visible || fantasma.visible ? 'crosshair' : '';
+});
+renderer.domElement.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) return; toque(casaNoPonteiro(e)); });
+
+// ================= treino contra o computador (roda só no aparelho) =================
+function novoTreino() {
+  treino = { fase: 'posicionando', frotaEu: null, frotaCpu: frotaAleatoria(), marEu: null, marCpu: null, vez: null, vencedor: null, ultima: null, revanche: false, tiros: 0 };
+  publicaTreino();
+}
+function publicaTreino() {
+  const t = treino; if (!t) return;
+  aplica({
+    codigo: 'treino', fase: t.fase, eu: 'eu', vez: t.vez, vencedor: t.vencedor, desistiu: t.desistiu, ultima: t.ultima,
+    jogadores: [{ id: 'eu', nome: sessao?.usuario || 'Você', online: true, pronto: !!t.frotaEu }, { id: 'cpu', nome: 'Computador', online: true, pronto: true, revanche: t.fase === 'fim' }],
+    minhaFrota: t.frotaEu, meuMar: t.marEu?.tiros || null, marInimigo: t.marCpu?.tiros || null,
+    afundadosInimigo: t.marCpu ? t.frotaCpu.filter(n => t.marCpu.afundados.includes(n.id)) : [], frotaInimiga: t.fase === 'fim' ? t.frotaCpu : null,
+  });
+}
+const afundadasCpu = () => new Set(treino.frotaEu.filter(n => treino.marEu.afundados.includes(n.id)).flatMap(celulas).map(([x, y]) => x + y * N));
+function treinoRecebe(m) {
+  const t = treino;
+  if (m.t === 'posicionar' && t.fase === 'posicionando' && !confereFrota(m.frota)) { t.frotaEu = m.frota; t.marEu = novoMar(m.frota); t.marCpu = novoMar(t.frotaCpu); t.fase = 'batalha'; t.vez = Math.random() < .5 ? 'eu' : 'cpu'; publicaTreino(); if (t.vez === 'cpu') setTimeout(vezDoComputador, 1400); }
+  if (m.t === 'atirar' && t.fase === 'batalha' && t.vez === 'eu') {
+    const r = atira(t.marCpu, m.x, m.y); if (!r) return;
+    t.ultima = { por: 'eu', x: m.x, y: m.y, r: r.r, navio: r.navio?.id || null };
+    if (r.fim) { t.fase = 'fim'; t.vencedor = 'eu'; t.vez = null; }
+    else if (r.r === 'agua') { t.vez = 'cpu'; setTimeout(vezDoComputador, 1900); }
+    publicaTreino();
+  }
+  if (m.t === 'desistir' && t.fase === 'batalha') { t.fase = 'fim'; t.vencedor = 'cpu'; t.desistiu = true; t.vez = null; publicaTreino(); }
+  if (m.t === 'revanche' && t.fase === 'fim') novoTreino();
+}
+function vezDoComputador() {
+  const t = treino; if (!t || t.fase !== 'batalha' || t.vez !== 'cpu') return;
+  const [x, y] = tiroDoComputador(t.marEu.tiros, afundadasCpu()), r = atira(t.marEu, x, y);
+  t.ultima = { por: 'cpu', x, y, r: r.r, navio: r.navio?.id || null };
+  if (r.fim) { t.fase = 'fim'; t.vencedor = 'cpu'; t.vez = null; }
+  else if (r.r === 'agua') t.vez = 'eu'; else setTimeout(vezDoComputador, 2000);
+  publicaTreino();
+}
+const comecaTreino = () => { ws?.close(4000); ws = null; novoTreino(); };
+$('btnTreino').onclick = $('btnTreinoLogin').onclick = comecaTreino;
+
+// ================= conta =================
+let sessao = null; try { sessao = JSON.parse(localStorage.getItem('bn-sessao')); } catch {}
+const meuId = () => sessao && JSON.parse(atob(sessao.token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).id;
+async function chama(rota, corpo) {
+  if (PREVIEW) throw new Error('Na prévia só o treino funciona. Login e partidas online rodam no app publicado.');
+  const r = await fetch(rota, { method: corpo ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...(sessao && { authorization: 'Bearer ' + sessao.token }) }, body: corpo && JSON.stringify(corpo) });
+  const d = await r.json().catch(() => ({ erro: 'Sem resposta do servidor' }));
+  if (!r.ok) throw new Error(d.erro || 'Erro');
+  return d;
+}
+function guardaSessao(d) { sessao = d; try { localStorage.setItem('bn-sessao', JSON.stringify(d)); } catch {} conecta(); }
+function abas(criar) { $('abaCriar').setAttribute('aria-selected', criar); $('abaEntrar').setAttribute('aria-selected', !criar); $('fCriar').hidden = !criar; $('fEntrar').hidden = criar; $('msgLogin').textContent = ''; }
+// Entrar com Google: aparece quando o servidor tem GOOGLE_CLIENT_ID
+if (!PREVIEW) chama('/api/config').then(({ googleClientId: id }) => {
+  if (!id) return;
+  const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+  s.onload = () => {
+    google.accounts.id.initialize({ client_id: id, callback: async ({ credential }) => {
+      $('msgLogin').textContent = '';
+      try { guardaSessao(await chama('/api/google', { credential })); } catch (err) { $('msgLogin').textContent = err.message; }
+    } });
+    google.accounts.id.renderButton($('gBtn'), { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', locale: 'pt-BR', width: 300 });
+    $('google').hidden = false;
+  };
+  document.head.append(s);
+}).catch(() => {});
+$('abaEntrar').onclick = () => abas(false); $('abaCriar').onclick = () => abas(true);
+async function envia(e, fn) {
+  e.preventDefault(); const b = e.target.querySelector('button'); b.disabled = true; $('msgLogin').textContent = '';
+  try { guardaSessao(await fn()); } catch (err) { $('msgLogin').textContent = err.message; } finally { b.disabled = false; }
+}
+$('fEntrar').onsubmit = e => envia(e, () => chama('/api/entrar', { login: $('eLogin').value, senha: $('eSenha').value }));
+$('fCriar').onsubmit = e => envia(e, () => chama('/api/cadastro', { usuario: $('cUsuario').value.trim(), email: $('cEmail').value.trim(), senha: $('cSenha').value }));
+$('btnSairConta').onclick = () => { try { localStorage.removeItem('bn-sessao'); } catch {} sessao = null; ws?.close(4000); ws = null; mostra('telaLogin'); };
+
+// ================= salas (WebSocket) =================
+let ws = null, esperaWs = 1000;
+function conecta() {
+  if (!sessao) return mostra('telaLogin');
+  const sock = ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?token=' + encodeURIComponent(sessao.token));
+  sock.onopen = () => { esperaWs = 1000; $('faixaConexao').hidden = true; const c = new URLSearchParams(location.search).get('sala'); if (c) { manda({ t: 'entrar', codigo: c }); history.replaceState(null, '', '/'); } };
+  sock.onmessage = e => { const m = JSON.parse(e.data); if (m.t === 'sala') { if (!treino) aplica(m.sala && { ...m.sala, eu: meuId() }); } if (m.t === 'erro') erro(m.erro); };
+  sock.onclose = e => {
+    if (sock !== ws) return;
+    if (e.code === 4001) { sessao = null; try { localStorage.removeItem('bn-sessao'); } catch {} return mostra('telaLogin'); }
+    if (e.code === 4002) { $('faixaConexao').textContent = 'A Batalha Naval foi aberta em outra aba.'; $('faixaConexao').hidden = false; return; }
+    $('faixaConexao').hidden = false; setTimeout(conecta, esperaWs); esperaWs = Math.min(esperaWs * 2, 15000);
+  };
+}
+function manda(m) { if (treino) return treinoRecebe(m); if (ws?.readyState === 1) ws.send(JSON.stringify(m)); else aguardando = false; }
+function erro(t) { aguardando = false; if (!vista) $('msgLobby').textContent = t; else if (vista.fase === 'espera') $('msgSala').textContent = t; else aviso('', t, 'var(--erro)'); }
+function mostra(tela) {
+  const estava = !$('painel').hidden;
+  for (const id of ['telaLogin', 'telaLobby', 'telaSala']) $(id).hidden = id !== tela;
+  $('painel').hidden = !tela; $('topo').hidden = $('baixo').hidden = !!tela;
+  if (tela) { fantasma.visible = mira.visible = false; }
+  if (tela === 'telaLobby') { if (!sessao) return mostra('telaLogin'); $('meuNome').textContent = sessao.usuario; $('msgLobby').textContent = ''; resumo(); }
+  if (!tela && estava) enquadra(focoIdeal(), false);
+}
+async function resumo() {
+  try { const r = await chama('/api/eu'); $('placar').innerHTML = `<div><b>${r.vitorias}</b><span>vitórias</span></div><div><b>${r.derrotas}</b><span>derrotas</span></div>`; } catch { $('placar').innerHTML = ''; }
+  $('adm').hidden = !sessao.admin; if (!sessao.admin) return;
+  try { const r = await chama('/api/admin/resumo'); $('adm').textContent = `Administrador Master · ${r.usuarios} almirantes cadastrados · ${r.partidas} batalhas terminadas · ${r.salasAbertas} salas abertas (${r.jogando} em batalha agora)`; }
+  catch { $('adm').textContent = 'Administrador Master'; }
+}
+function mostraSala() {
+  $('codigo').textContent = vista.codigo; $('msgSala').textContent = '';
+  $('listaJog').innerHTML = vista.jogadores.map(p => `<li>${esc(p.nome)}${p.id === vista.eu ? ' (você)' : ''}<small>${p.online ? '' : 'saiu'}</small></li>`).join('') + '<li style="color:var(--apagado)">Esperando o adversário…</li>';
+}
+$('btnCriar').onclick = () => manda({ t: 'criar' });
+$('fSala').onsubmit = e => { e.preventDefault(); manda({ t: 'entrar', codigo: $('codSala').value.trim() }); };
+$('btnSairSala').onclick = () => manda({ t: 'sair' });
+$('btnCopiar').onclick = async () => {
+  const link = location.origin + '/?sala=' + vista.codigo;
+  try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: 'Batalha Naval do Riachuelo', text: 'Bora uma batalha naval? Sala ' + vista.codigo, url: link }); else { await navigator.clipboard.writeText(link); $('btnCopiar').textContent = 'Link copiado!'; } } catch { $('btnCopiar').textContent = link; }
+  setTimeout(() => $('btnCopiar').textContent = 'Copiar link para convidar', 2500);
+};
+
+// ================= PWA: aviso de versão nova =================
+if ('serviceWorker' in navigator && !PREVIEW) {
+  navigator.serviceWorker.register('/sw.js').then(reg => {
+    const avisa = async w => {
+      try { const r = await fetch('/version.json', { cache: 'no-store' }); $('versaoNova').textContent = VERSAO + ' → ' + (await r.json()).versao; } catch { $('versaoNova').textContent = ''; }
+      $('faixaVersao').hidden = false;
+      $('btnAtualizar').onclick = () => { $('btnAtualizar').disabled = true; $('btnAtualizar').textContent = 'Atualizando…'; w.postMessage('atualizar'); };
+    };
+    if (reg.waiting && navigator.serviceWorker.controller) avisa(reg.waiting);
+    reg.addEventListener('updatefound', () => { const w = reg.installing; w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) avisa(w); }); });
+  }).catch(() => {});
+  $('btnDepois').onclick = () => $('faixaVersao').hidden = true; // volta a avisar na próxima abertura
+  let recarregou = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!recarregou) { recarregou = true; location.reload(); } });
+}
+
+addEventListener('resize', ajusta); ajusta();
+frotaDecorativa();
+if (sessao && !PREVIEW) conecta(); else mostra('telaLogin');
+window.__bn = { vista: () => vista, toque, manda, enquadra, comecaTreino, treino: () => treino };
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1e2d">
+<title>Sem conexão — Batalha Naval do Riachuelo</title>
+<link rel="icon" href="/icons/icon-192.png">
+<style>
+  @font-face{font-family:"Saira";src:url(/fonts/saira-700.woff2) format("woff2");font-weight:700;font-display:swap}
+  *{box-sizing:border-box;margin:0}
+  body{min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center;background:#0b1e2d;color:#eef3f6;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background-image:linear-gradient(rgba(159,179,194,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(159,179,194,.08) 1px,transparent 1px);background-size:40px 40px}
+  .c{background:#0b1e2d;border:1px solid #2a4a63;border-radius:16px;padding:28px 24px;max-width:400px}
+  .coord{font-family:"Saira",system-ui,sans-serif;font-size:64px;line-height:1;color:#d4a84a;letter-spacing:.04em}
+  h1{font-family:"Saira",system-ui,sans-serif;font-size:30px;line-height:1.15;margin:14px 0 8px}
+  p{color:#9fb3c2}
+  a.b{display:inline-block;margin-top:18px;background:#d4a84a;color:#0b1e2d;border-radius:10px;padding:11px 18px;font-weight:700;text-decoration:none}
+  a.b:focus-visible{outline:2px solid #d4a84a;outline-offset:3px}
+  .assin{margin-top:16px;font-size:12px}.assin a{color:#9fb3c2}
+</style>
+</head>
+<body>
+<div class="c">
+  <svg width="150" height="90" viewBox="0 0 150 90" aria-hidden="true">
+    <path d="M0 70 Q18 62 37 70 T75 70 T112 70 T150 70" fill="none" stroke="#2a4a63" stroke-width="3"/>
+    <path d="M60 70 L66 36 L72 70 M80 70 L86 30 L92 70 M70 70 L75 22 L80 70" fill="none" stroke="#eef3f6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="75" cy="72" r="12" fill="none" stroke="#eef3f6" stroke-width="2" stroke-dasharray="3 4"/>
+  </svg>
+  <p class="coord">SOS</p>
+  <h1>Sem sinal de rádio</h1>
+  <p>Este aparelho está sem internet. Confira a conexão e tente de novo.</p>
+  <a class="b" href="/">Tentar de novo</a>
+  <p class="assin"><a href="https://www.efcsys.com" target="_blank" rel="noopener">by: efcsys</a><br>v0.1.0</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "batalhanaval",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node server.mjs", "test": "node test-logic.mjs && node test.mjs" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "pg": "^8.13.1", "ws": "^8.18.0" }
+}

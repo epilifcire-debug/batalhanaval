@@ -32,9 +32,9 @@
 
   #painel{position:fixed;inset:0;display:grid;place-items:center;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);background:linear-gradient(rgba(8,22,33,.15),rgba(8,22,33,.6));overflow-y:auto}
   .cartao{width:min(100%,390px);background:var(--mar);border:1px solid var(--linha);border-radius:16px;padding:22px;box-shadow:0 12px 32px rgba(0,0,0,.4)}
-  .logo{display:flex;align-items:center;gap:12px;margin-bottom:8px}
-  .logo h1{font-size:30px;line-height:1}
-  .logo h1 small{display:block;font-size:17px;color:var(--latao);margin-top:3px}
+  .logo{display:flex;justify-content:center;margin:-14px 0 4px}
+  .logo img{width:min(260px,62vw);height:auto;display:block}
+  @media (max-height:700px){.logo img{width:180px}}
   .sub{color:var(--apagado);font-size:15px;margin-bottom:6px}
   .abas{display:flex;gap:4px;background:#081621;border-radius:12px;padding:4px;margin:16px 0 4px}
   .abas button{flex:1;border:none;background:none;min-height:40px}
@@ -86,11 +86,8 @@
 <div id="painel">
   <!-- Login -->
   <section class="cartao" id="telaLogin" hidden>
-    <div class="logo">
-      <svg width="52" height="52" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#14324a" stroke="#d4a84a" stroke-width="3"/><path d="M12 38h40l-6 8H18z" fill="#eef3f6"/><path d="M24 38v-7h12v-5h5v12" fill="#eef3f6"/><path d="M32 8v10M32 46v10M8 32h10M46 32h10" stroke="#d4a84a" stroke-width="3" stroke-linecap="round"/></svg>
-      <h1 class="t">Batalha Naval<small>do Riachuelo</small></h1>
-    </div>
-    <p class="sub">Esconda sua frota e afunde a do adversário. Dois almirantes, cada um no seu aparelho.</p>
+    <h1 class="logo"><img src="/logo.webp" alt="Batalha Naval do Riachuelo — 1865, o combate decisivo" width="260" height="260"></h1>
+    <p class="sub" style="text-align:center">Esconda sua frota e afunde a do adversário. Dois almirantes, cada um no seu aparelho.</p>
     <div id="google" hidden><div id="gBtn" style="display:flex;justify-content:center;min-height:44px;margin-top:16px"></div><p class="ou">ou com usuário e senha</p></div>
     <div class="abas" role="tablist">
       <button role="tab" id="abaEntrar" aria-selected="true">Entrar</button>
@@ -114,7 +111,7 @@
 
   <!-- Lobby -->
   <section class="cartao" id="telaLobby" hidden>
-    <h2 class="t" style="font-size:28px">Almirante <span id="meuNome"></span></h2>
+    <div style="display:flex;align-items:center;gap:12px"><img src="/logo.webp" alt="" width="64" height="64"><h2 class="t" style="font-size:26px">Almirante <span id="meuNome"></span></h2></div>
     <div class="placar" id="placar"></div>
     <p class="sub" style="margin-top:8px">Crie uma sala e mande o código para o adversário, ou entre numa sala que já existe.</p>
     <div class="linha"><button class="prim" id="btnCriar">Criar sala</button></div>
@@ -188,7 +185,7 @@ import { Water } from '/vendor/Water.js';
 import { Sky } from '/vendor/Sky.js';
 import { N, LETRAS, FROTA, TOTAL, coord, celulas, confereFrota, frotaAleatoria, cabeNaFrota, novoMar, atira, tiroDoComputador } from '/logic.js';
 {
-const VERSAO = 'v0.1.0';
+const VERSAO = 'v0.2.0';
 const PREVIEW = !!window.PREVIEW; // prévia publicada sem servidor: só o treino funciona
 document.querySelectorAll('.versao').forEach(e => e.textContent = VERSAO);
 const $ = id => document.getElementById(id);

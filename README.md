@@ -5,6 +5,7 @@ Batalha naval 3D online para 2 jogadores (cada um no seu aparelho), com oceano r
 - `server.mjs`: arquivos do app, login (Google ou usuário/e-mail + senha), salas por código e WebSocket. O servidor guarda as frotas escondidas e julga cada tiro com `public/logic.js` — o navegador do adversário nunca recebe onde estão os seus navios.
 - `public/index.html`: o jogo (Three.js, oceano `Water` + céu `Sky`, navios feitos em código).
 - Banco: Postgres "efcsys" da Shard Cloud, schema `batalhanaval` (criado sozinho ao subir: `sql/schema.sql`). Guarda contas e o resultado de cada batalha (vitórias/derrotas).
+- Pontos: cada navio afundado vale 100 por casa (Mearim 200 … Amazonas 500; frota inteira 1700). O ranking global semanal (`/api/ranking`) soma os pontos das partidas online e zera toda segunda às 00:00 (Brasília); o treino não conta.
 - Regras: 5 navios (Amazonas 5, Belmonte 4, Parnaíba 3, Jequitinhonha 3, Mearim 2), grade 10×10, quem acerta atira de novo. Sair no meio da batalha conta como desistência.
 - Administrador Master: a conta com o e-mail de `ADMIN_EMAIL` já nasce admin (vê o resumo no lobby); para uma conta antiga, rode `sql/admin-master.sql`.
 

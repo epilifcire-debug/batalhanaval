@@ -1,6 +1,6 @@
 // Troque a versão a cada deploy para o celular avisar "Nova versão".
-const VERSAO = 'batalhanaval-v0.4.1';
-const ARQUIVOS = ['/', '/index.html', '/404.html', '/offline.html', '/logic.js?v=0.4.1', '/vendor/three.module.js', '/vendor/OrbitControls.js', '/vendor/Water.js', '/vendor/Sky.js', '/fonts/saira-700.woff2', '/logo.webp', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
+const VERSAO = 'batalhanaval-v0.4.2';
+const ARQUIVOS = ['/', '/index.html', '/404.html', '/offline.html', '/logic.js?v=0.4.2', '/vendor/three.module.js', '/vendor/OrbitControls.js', '/vendor/Water.js', '/vendor/Sky.js', '/fonts/saira-700.woff2', '/logo.webp', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSAO).then(c => c.addAll(ARQUIVOS))));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('batalhanaval-') && k !== VERSAO).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('message', e => { if (e.data === 'atualizar') self.skipWaiting(); });

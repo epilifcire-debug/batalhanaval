@@ -54,8 +54,14 @@
   .rank li em{font-style:normal;font-family:"Saira",system-ui,sans-serif;font-size:17px}
   .rank li.eu{color:var(--latao)}.rank li.eu b{color:var(--latao)}
   .rank li:nth-child(-n+3) b{color:var(--latao)}
-  .rankTit{display:flex;justify-content:space-between;align-items:baseline;margin-top:18px}
-  .rankTit h3{font-size:20px}.rankTit small{font-size:12px;color:var(--apagado)}
+  #btnRank{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:12px;z-index:6;width:48px;height:48px;padding:0;display:grid;place-items:center;border-radius:14px;background:var(--mar);border-color:var(--latao)}
+  #btnRank[aria-expanded=true]{background:var(--latao)}#btnRank[aria-expanded=true] path{fill:var(--mar)}
+  #rankPainel{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:12px;z-index:5;width:min(430px,calc(100vw - 24px));max-height:calc(100dvh - 24px - env(safe-area-inset-top));overflow-y:auto;
+    background:var(--mar);border:1px solid var(--latao);border-radius:16px;padding:14px 16px 16px 72px;box-shadow:0 12px 32px rgba(0,0,0,.5);transform-origin:24px 24px;animation:cresce .28s cubic-bezier(.2,.8,.2,1)}
+  @keyframes cresce{from{transform:scale(.13);opacity:.2}to{transform:none;opacity:1}}
+  @media (max-width:440px){#rankPainel{padding-left:16px;padding-top:70px}}
+  .rankTit{display:flex;justify-content:space-between;align-items:baseline;gap:8px;min-height:48px}
+  .rankTit h3{font-size:22px;white-space:nowrap}.rankTit small{text-align:right}.rankTit small{font-size:12px;color:var(--apagado)}
   .chip .pts{font-family:"Saira",system-ui,sans-serif;color:var(--latao);font-size:15px;margin-left:4px}
   .placar{display:flex;gap:18px;margin:10px 0 2px}.placar b{font-family:"Saira",system-ui,sans-serif;font-size:26px;display:block;line-height:1}.placar span{font-size:13px;color:var(--apagado)}
 
@@ -131,9 +137,6 @@
     </form>
     <div class="linha"><button id="btnTreino">Treinar contra o computador</button></div>
     <p class="msg" id="msgLobby" role="alert"></p>
-    <div class="rankTit"><h3 class="t">Ranking da semana</h3><small id="rankZera"></small></div>
-    <ol class="rank" id="rank"><li><span style="color:var(--apagado)">Carregando…</span></li></ol>
-    <p class="sub" style="font-size:13px;margin-top:8px">Navio afundado: Amazonas (5 casas) 90, Belmonte 70, Parnaíba e Jequitinhonha 50, Mearim 30. Vencer a partida: +150. Só partidas online contam.</p>
     <div class="adm" id="adm" hidden></div>
     <div class="linha"><button class="link" id="btnSairConta">Sair da conta</button></div>
     <p class="assin"><a href="https://www.efcsys.com" target="_blank" rel="noopener">by: efcsys</a><br><span class="versao"></span></p>
@@ -151,6 +154,14 @@
   </section>
 </div>
 
+<button id="btnRank" aria-label="Ranking da semana" aria-expanded="false" aria-controls="rankPainel" title="Ranking da semana" hidden>
+  <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path fill="#d4a84a" d="M9 9h6v12H9zM2 13h6v8H2zm14 3h6v5h-6zM12 1.5l1.2 2.5 2.7.3-2 1.9.5 2.7L12 7.6 9.6 8.9l.5-2.7-2-1.9 2.7-.3z"/></svg>
+</button>
+<section id="rankPainel" role="dialog" aria-label="Ranking da semana" hidden>
+    <div class="rankTit"><h3 class="t">Ranking da semana</h3><small id="rankZera"></small></div>
+    <ol class="rank" id="rank"><li><span style="color:var(--apagado)">Carregando…</span></li></ol>
+    <p class="sub" style="font-size:13px;margin-top:8px">Navio afundado: Amazonas (5 casas) 90, Belmonte 70, Parnaíba e Jequitinhonha 50, Mearim 30. Vencer a partida: +150. Só partidas online contam.</p>
+</section>
 <div id="topo" hidden></div>
 <div id="toast" role="status"><span class="c t" id="toastC"></span><span class="r t" id="toastR"></span></div>
 <div id="baixo" hidden>
@@ -205,9 +216,9 @@ import * as THREE from '/vendor/three.module.js';
 import { OrbitControls } from '/vendor/OrbitControls.js';
 import { Water } from '/vendor/Water.js';
 import { Sky } from '/vendor/Sky.js';
-import { N, LETRAS, FROTA, TOTAL, coord, celulas, confereFrota, frotaAleatoria, cabeNaFrota, novoMar, atira, tiroDoComputador, pontosDoNavio, pontosDe, PONTOS_VITORIA } from '/logic.js?v=0.4.1';
+import { N, LETRAS, FROTA, TOTAL, coord, celulas, confereFrota, frotaAleatoria, cabeNaFrota, novoMar, atira, tiroDoComputador, pontosDoNavio, pontosDe, PONTOS_VITORIA } from '/logic.js?v=0.4.2';
 {
-const VERSAO = 'v0.4.1';
+const VERSAO = 'v0.4.2';
 const PREVIEW = !!window.PREVIEW; // prévia publicada sem servidor: só o treino funciona
 document.querySelectorAll('.versao').forEach(e => e.textContent = VERSAO);
 const $ = id => document.getElementById(id);
@@ -765,17 +776,24 @@ function mostra(tela) {
   const estava = !$('painel').hidden;
   for (const id of ['telaLogin', 'telaLobby', 'telaSala']) $(id).hidden = id !== tela;
   $('painel').hidden = !tela; $('topo').hidden = $('baixo').hidden = !!tela;
+  $('btnRank').hidden = !(tela && tela !== 'telaLogin' && sessao && !PREVIEW); if ($('btnRank').hidden) abreRank(false);
   if (tela) { fantasma.visible = mira.visible = false; }
   if (tela === 'telaLobby') { if (!sessao) return mostra('telaLogin'); $('meuNome').textContent = sessao.usuario; $('msgLobby').textContent = ''; resumo(); }
   if (!tela && estava) enquadra(focoIdeal(), false);
 }
 async function resumo() {
   try { const r = await chama('/api/eu'); $('placar').innerHTML = `<div><b>${r.vitorias}</b><span>vitórias</span></div><div><b>${r.derrotas}</b><span>derrotas</span></div>`; } catch { $('placar').innerHTML = ''; }
-  ranking();
   $('adm').hidden = !sessao.admin; if (!sessao.admin) return;
   try { const r = await chama('/api/admin/resumo'); $('adm').textContent = `Administrador Master · ${r.usuarios} almirantes cadastrados · ${r.partidas} batalhas terminadas · ${r.salasAbertas} salas abertas (${r.jogando} em batalha agora)`; }
   catch { $('adm').textContent = 'Administrador Master'; }
 }
+function abreRank(abrir) {
+  $('rankPainel').hidden = !abrir; $('btnRank').setAttribute('aria-expanded', abrir);
+  if (abrir) { $('rank').innerHTML = '<li><span style="color:var(--apagado)">Carregando…</span></li>'; ranking(); }
+}
+$('btnRank').onclick = () => abreRank($('rankPainel').hidden);
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('rankPainel').hidden) { abreRank(false); $('btnRank').focus(); } });
+addEventListener('pointerdown', e => { if (!$('rankPainel').hidden && !e.target.closest('#rankPainel,#btnRank')) abreRank(false); });
 async function ranking() {
   try {
     const r = await chama('/api/ranking');

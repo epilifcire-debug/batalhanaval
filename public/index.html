@@ -186,19 +186,28 @@
     <svg width="120" height="80" viewBox="0 0 150 90" aria-hidden="true"><path d="M0 70 Q18 62 37 70 T75 70 T112 70 T150 70" fill="none" stroke="#2a4a63" stroke-width="3"/><path d="M40 70l14-26h46l-8 26" fill="none" stroke="#eef3f6" stroke-width="3" stroke-linejoin="round" transform="rotate(18 75 60)"/></svg>
     <h2 class="t" style="font-size:30px;margin-top:12px">Naufrágio no carregamento</h2>
     <p class="sub" style="margin:8px auto 16px;max-width:330px" id="erro3dTxt">Este aparelho não conseguiu abrir o mar em 3D. Atualize o navegador ou tente de outro aparelho.</p>
-    <button class="prim" onclick="location.reload()">Tentar de novo</button>
+    <button class="prim" onclick="consertar(this)">Tentar de novo</button>
   </div>
 </div>
 
-<script>addEventListener('error', () => { if (!window.__bn) document.getElementById('erro3d').classList.add('on'); });</script>
+<script>
+addEventListener('error', () => { if (!window.__bn) document.getElementById('erro3d').classList.add('on'); });
+// "Tentar de novo": ativa a versão nova que estiver esperando e apaga o cache antigo antes de recarregar
+async function consertar(b) {
+  b.disabled = true; b.textContent = 'Atualizando…';
+  try { const r = await navigator.serviceWorker?.getRegistration(); r?.waiting?.postMessage('atualizar'); await r?.update(); } catch {}
+  try { for (const k of await caches.keys()) await caches.delete(k); } catch {}
+  location.reload();
+}
+</script>
 <script type="module">
 import * as THREE from '/vendor/three.module.js';
 import { OrbitControls } from '/vendor/OrbitControls.js';
 import { Water } from '/vendor/Water.js';
 import { Sky } from '/vendor/Sky.js';
-import { N, LETRAS, FROTA, TOTAL, coord, celulas, confereFrota, frotaAleatoria, cabeNaFrota, novoMar, atira, tiroDoComputador, pontosDoNavio, pontosDe, PONTOS_VITORIA } from '/logic.js';
+import { N, LETRAS, FROTA, TOTAL, coord, celulas, confereFrota, frotaAleatoria, cabeNaFrota, novoMar, atira, tiroDoComputador, pontosDoNavio, pontosDe, PONTOS_VITORIA } from '/logic.js?v=0.4.1';
 {
-const VERSAO = 'v0.4.0';
+const VERSAO = 'v0.4.1';
 const PREVIEW = !!window.PREVIEW; // prévia publicada sem servidor: só o treino funciona
 document.querySelectorAll('.versao').forEach(e => e.textContent = VERSAO);
 const $ = id => document.getElementById(id);

@@ -20,4 +20,4 @@ Batalha naval 3D online para 2 jogadores (cada um no seu aparelho), com oceano r
 `npm install && npm start` · `npm test` (regras + partida inteira pelo WebSocket; precisa de `DATABASE_URL` de um Postgres de teste)
 
 ## Ao publicar versão nova
-Troque a versão em `package.json`, `public/index.html` (VERSAO), `public/sw.js` (VERSAO), `public/version.json`, `public/404.html`, `public/offline.html` e `public/privacidade.html`, para o celular mostrar o aviso de atualização.
+Troque a versão em `package.json`, `public/index.html` (VERSAO e o `?v=` do import do `logic.js`), `public/sw.js` (VERSAO e o `?v=` do `logic.js`), `public/version.json`, `public/404.html`, `public/offline.html` e `public/privacidade.html`, para o celular mostrar o aviso de atualização e nunca misturar a página nova com o `logic.js` velho.

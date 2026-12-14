@@ -22,6 +22,6 @@ for (let k = 0; k < 50; k++) {
     if (r.r === 'afundou') celulas(r.navio).forEach(([a, b]) => afund.add(a + b * N)); } while (!r.fim);
   assert.ok(n <= 100 && mar.tiros.filter(t => t === 2).length === TOTAL);
 }
-assert.equal(pontosDoNavio('mearim'), 200); assert.equal(pontosDoNavio('amazonas'), 500); assert.ok(pontosDoNavio('amazonas') > pontosDoNavio('belmonte'));
-assert.equal(pontosDe(FROTA.map(f => f.id)), 1700); assert.equal(pontosDe([]), 0);
+assert.equal(pontosDoNavio('mearim'), 30); assert.equal(pontosDoNavio('parnaiba'), 50); assert.equal(pontosDoNavio('belmonte'), 70); assert.equal(pontosDoNavio('amazonas'), 90); assert.ok(pontosDoNavio('amazonas') > pontosDoNavio('belmonte'));
+assert.equal(pontosDe(FROTA.map(f => f.id)), 290); assert.equal(pontosDe([]), 0);
 console.log('regras ok', FROTA.length, 'navios,', TOTAL, 'casas');

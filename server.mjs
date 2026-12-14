@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import pg from 'pg';
 import { WebSocketServer } from 'ws';
-import { confereFrota, novoMar, atira, pontosDe } from './public/logic.js';
+import { confereFrota, novoMar, atira, pontosDe, PONTOS_VITORIA } from './public/logic.js';
 
 const { DATABASE_URL, SESSION_SECRET, ADMIN_EMAIL = '', GOOGLE_CLIENT_ID = '', PORT = 80 } = process.env;
 const TOKENINFO = process.env.GOOGLE_TOKENINFO_URL || 'https://oauth2.googleapis.com/tokeninfo'; // trocado só no teste
@@ -170,7 +170,7 @@ async function terminaPartida(s, vencedor, desistiu) {
   avisaSala(s);
   const perdedor = outro(s, vencedor); // cada um leva os pontos dos navios que afundou, mesmo se perdeu ou o outro desistiu
   await db.query('insert into batalhanaval.partidas (sala, vencedor, perdedor, tiros, desistiu, pontos_vencedor, pontos_perdedor) values ($1, $2, $3, $4, $5, $6, $7)',
-    [s.codigo, vencedor, perdedor, s.tiros, desistiu, pontosDe(s.mares[perdedor]?.afundados || []), pontosDe(s.mares[vencedor]?.afundados || [])])
+    [s.codigo, vencedor, perdedor, s.tiros, desistiu, PONTOS_VITORIA + pontosDe(s.mares[perdedor]?.afundados || []), pontosDe(s.mares[vencedor]?.afundados || [])])
     .catch(e => console.error('Falha ao salvar partida', e));
 }
 

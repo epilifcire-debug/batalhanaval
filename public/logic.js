@@ -10,8 +10,9 @@ export const FROTA = [
   { id: 'mearim', nome: 'Mearim', tam: 2 },
 ];
 export const TOTAL = FROTA.reduce((s, f) => s + f.tam, 0);
-// pontos por navio afundado: 100 por casa (Mearim 200 … Amazonas 500; frota inteira = 1700)
-export const pontosDoNavio = id => (FROTA.find(f => f.id === id)?.tam || 0) * 100;
+// pontos por navio afundado: 90 o maior (5 casas) e vai caindo até 30 o menor (2 casas): 5→90, 4→70, 3→50, 2→30
+export const pontosDoNavio = id => { const t = FROTA.find(f => f.id === id)?.tam; return t ? 30 + (t - 2) * 20 : 0; };
+export const PONTOS_VITORIA = 150; // bônus por vencer a partida (frota inteira + vitória = 440)
 export const pontosDe = ids => ids.reduce((s, id) => s + pontosDoNavio(id), 0);
 export const coord = (x, y) => LETRAS[y] + (x + 1);
 

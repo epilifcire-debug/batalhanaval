@@ -1,6 +1,6 @@
 // Teste das regras (não precisa de banco): node test-logic.mjs
 import assert from 'node:assert';
-import { FROTA, TOTAL, celulas, confereFrota, frotaAleatoria, novoMar, atira, tiroDoComputador, N } from './public/logic.js';
+import { FROTA, TOTAL, celulas, confereFrota, frotaAleatoria, novoMar, atira, tiroDoComputador, N, pontosDoNavio, pontosDe } from './public/logic.js';
 for (let i = 0; i < 300; i++) assert.equal(confereFrota(frotaAleatoria()), null);
 const f = [{ id: 'amazonas', x: 0, y: 0, horiz: true }, { id: 'belmonte', x: 0, y: 1, horiz: true }, { id: 'parnaiba', x: 0, y: 2, horiz: true }, { id: 'jequitinhonha', x: 0, y: 3, horiz: true }, { id: 'mearim', x: 9, y: 8, horiz: false }];
 assert.equal(confereFrota(f), null);
@@ -22,4 +22,6 @@ for (let k = 0; k < 50; k++) {
     if (r.r === 'afundou') celulas(r.navio).forEach(([a, b]) => afund.add(a + b * N)); } while (!r.fim);
   assert.ok(n <= 100 && mar.tiros.filter(t => t === 2).length === TOTAL);
 }
+assert.equal(pontosDoNavio('mearim'), 200); assert.equal(pontosDoNavio('amazonas'), 500); assert.ok(pontosDoNavio('amazonas') > pontosDoNavio('belmonte'));
+assert.equal(pontosDe(FROTA.map(f => f.id)), 1700); assert.equal(pontosDe([]), 0);
 console.log('regras ok', FROTA.length, 'navios,', TOTAL, 'casas');

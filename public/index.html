@@ -47,6 +47,16 @@
   .lista small{margin-left:auto;color:var(--apagado);font-size:13px}
   .ou{display:flex;align-items:center;gap:10px;color:var(--apagado);font-size:13px;margin-top:14px}.ou::before,.ou::after{content:"";flex:1;border-top:1px solid var(--linha)}
   .adm{margin-top:14px;padding:10px 12px;border:1px dashed var(--linha);border-radius:10px;font-size:14px;color:var(--apagado)}
+  .rank{list-style:none;padding:0;margin:8px 0 0;counter-reset:none}
+  .rank li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:7px 0;border-bottom:1px solid #1d3a51;font-size:15px}
+  .rank li b{font-family:"Saira",system-ui,sans-serif;color:var(--apagado)}
+  .rank li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rank li em{font-style:normal;font-family:"Saira",system-ui,sans-serif;font-size:17px}
+  .rank li.eu{color:var(--latao)}.rank li.eu b{color:var(--latao)}
+  .rank li:nth-child(-n+3) b{color:var(--latao)}
+  .rankTit{display:flex;justify-content:space-between;align-items:baseline;margin-top:18px}
+  .rankTit h3{font-size:20px}.rankTit small{font-size:12px;color:var(--apagado)}
+  .chip .pts{font-family:"Saira",system-ui,sans-serif;color:var(--latao);font-size:15px;margin-left:4px}
   .placar{display:flex;gap:18px;margin:10px 0 2px}.placar b{font-family:"Saira",system-ui,sans-serif;font-size:26px;display:block;line-height:1}.placar span{font-size:13px;color:var(--apagado)}
 
   #topo{position:fixed;top:0;left:0;right:0;display:flex;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) 10px 0;justify-content:center;pointer-events:none}
@@ -121,6 +131,9 @@
     </form>
     <div class="linha"><button id="btnTreino">Treinar contra o computador</button></div>
     <p class="msg" id="msgLobby" role="alert"></p>
+    <div class="rankTit"><h3 class="t">Ranking da semana</h3><small id="rankZera"></small></div>
+    <ol class="rank" id="rank"><li><span style="color:var(--apagado)">Carregando…</span></li></ol>
+    <p class="sub" style="font-size:13px;margin-top:8px">Cada navio que você afunda vale pontos: Mearim 200, Parnaíba e Jequitinhonha 300, Belmonte 400, Amazonas 500. Só partidas online contam.</p>
     <div class="adm" id="adm" hidden></div>
     <div class="linha"><button class="link" id="btnSairConta">Sair da conta</button></div>
     <p class="assin"><a href="https://www.efcsys.com" target="_blank" rel="noopener">by: efcsys</a><br><span class="versao"></span></p>
@@ -183,9 +196,9 @@ import * as THREE from '/vendor/three.module.js';
 import { OrbitControls } from '/vendor/OrbitControls.js';
 import { Water } from '/vendor/Water.js';
 import { Sky } from '/vendor/Sky.js';
-import { N, LETRAS, FROTA, TOTAL, coord, celulas, confereFrota, frotaAleatoria, cabeNaFrota, novoMar, atira, tiroDoComputador } from '/logic.js';
+import { N, LETRAS, FROTA, TOTAL, coord, celulas, confereFrota, frotaAleatoria, cabeNaFrota, novoMar, atira, tiroDoComputador, pontosDoNavio, pontosDe } from '/logic.js';
 {
-const VERSAO = 'v0.2.1';
+const VERSAO = 'v0.3.0';
 const PREVIEW = !!window.PREVIEW; // prévia publicada sem servidor: só o treino funciona
 document.querySelectorAll('.versao').forEach(e => e.textContent = VERSAO);
 const $ = id => document.getElementById(id);
@@ -506,7 +519,7 @@ async function aplica(v) {
       if (acerto) explosao(pos(mar, x, y), v.ultima.r === 'afundou'); else respingo(pos(mar, x, y));
       marcador(mar, x, y, acerto);
       const nome = v.ultima.navio && FROTA.find(f => f.id === v.ultima.navio).nome;
-      aviso(coord(x, y) + (meu ? '' : ' · tiro inimigo'), v.ultima.r === 'afundou' ? `Afundou o ${nome}!` : acerto ? 'Fogo!' : 'Água!', acerto ? 'var(--fogo)' : 'var(--texto)');
+      aviso(coord(x, y) + (meu ? '' : ' · tiro inimigo') + (v.ultima.r === 'afundou' ? ` · ${meu ? '+' : 'adversário +'}${pontosDoNavio(v.ultima.navio)} pts` : ''), v.ultima.r === 'afundou' ? `Afundou o ${nome}!` : acerto ? 'Fogo!' : 'Água!', acerto ? 'var(--fogo)' : 'var(--texto)');
       if (acerto && navigator.vibrate) navigator.vibrate(v.ultima.r === 'afundou' ? [60, 40, 120] : 40);
     } else {
       for (const i of nMeu) { desenhadoMeu[i] = 1; marcador('meu', i % N, Math.floor(i / N), v.meuMar[i] === 2); }
@@ -527,13 +540,16 @@ const espera = ms => new Promise(ok => setTimeout(ok, ms));
 
 // ================= HUD =================
 const op = () => vista.jogadores.find(p => p.id !== vista.eu);
+// pontos de cada lado: navios do outro que cada um já afundou
+const placarPontos = v => ({ meus: pontosDe(v.afundadosInimigo.map(n => n.id)), dele: pontosDe((v.minhaFrota || []).filter(n => celulas(n).every(([x, y]) => v.meuMar?.[x + y * N] === 2)).map(n => n.id)) });
 const restantes = (frota, tiros) => FROTA.map(f => { const n = frota?.find(n => n.id === f.id); return { tam: f.tam, af: !!n && celulas(n).every(([x, y]) => tiros?.[x + y * N] === 2) }; });
 function hud() {
   const v = vista, o = op(), eu = v.jogadores.find(p => p.id === v.eu);
   const barcos = lista => `<div class="barcos">${lista.map(b => `<i class="${b.af ? 'af' : ''}" style="width:${b.tam * 7}px"></i>`).join('')}</div>`;
   const meus = restantes(v.minhaFrota || frotaRascunho, v.meuMar), deles = FROTA.map(f => ({ tam: f.tam, af: v.afundadosInimigo.some(n => n.id === f.id) }));
-  const chip = (p, lista, vez, extra) => `<div class="chip ${vez ? 'vez' : ''} ${p?.online === false ? 'off' : ''}"><div class="nome">${esc(p?.nome || '…')} <small>${extra}</small></div>${v.fase === 'posicionando' ? '' : barcos(lista)}</div>`;
-  $('topo').innerHTML = chip(eu, meus, v.vez === v.eu, '(você)') + chip(o, deles, v.vez === o?.id, o?.online === false ? '(desconectou)' : v.fase === 'posicionando' ? (o?.pronto ? '· pronto' : '· posicionando') : '');
+  const chip = (p, lista, vez, extra, pts) => `<div class="chip ${vez ? 'vez' : ''} ${p?.online === false ? 'off' : ''}"><div class="nome">${esc(p?.nome || '…')} <small>${extra}</small>${v.fase === 'posicionando' ? '' : `<span class="pts">${pts} pts</span>`}</div>${v.fase === 'posicionando' ? '' : barcos(lista)}</div>`;
+  const pts = placarPontos(v);
+  $('topo').innerHTML = chip(eu, meus, v.vez === v.eu, '(você)', pts.meus) + chip(o, deles, v.vez === o?.id, o?.online === false ? '(desconectou)' : v.fase === 'posicionando' ? (o?.pronto ? '· pronto' : '· posicionando') : '', pts.dele);
   const posic = v.fase === 'posicionando', pronto = posic && !!v.minhaFrota;
   $('bandeja').hidden = !posic || pronto; $('btnGirar').hidden = $('btnAleatorio').hidden = !posic || pronto; $('btnPronto').hidden = !posic || pronto; $('btnMexer').hidden = !pronto;
   $('btnVista').hidden = v.fase === 'posicionando' || largo(); $('btnDesistir').hidden = v.fase !== 'batalha'; $('btnSairTreino').hidden = !treino;
@@ -571,10 +587,12 @@ function aviso(c, r, cor) { $('toastC').textContent = c; $('toastR').textContent
 function mostraFim() {
   const v = vista, venci = v.vencedor === v.eu, o = op();
   const meusTiros = (v.marInimigo || []).filter(Boolean).length, acertos = (v.marInimigo || []).filter(t => t === 2).length;
+  const pts = placarPontos(v);
   $('fimTit').textContent = venci ? 'Vitória!' : 'Derrota';
   $('fimTit').style.color = venci ? 'var(--latao)' : 'var(--texto)';
   $('fimSub').textContent = v.desistiu ? (venci ? `${o?.nome || 'O adversário'} desistiu da batalha.` : 'Você desistiu da batalha.')
     : (venci ? `Você afundou a frota de ${o?.nome}` : `${o?.nome} afundou a sua frota`) + ` · ${meusTiros} tiros, ${acertos} acertos (${meusTiros ? Math.round(acertos / meusTiros * 100) : 0}%).`;
+  $('fimSub').textContent += ` Você fez ${pts.meus} pontos` + (treino ? ' (treino não conta no ranking).' : ' para o ranking da semana.');
   const pediu = v.jogadores.find(p => p.id === v.eu)?.revanche, outroPediu = o?.revanche;
   $('fimDeNovo').disabled = !!pediu || !o; $('fimDeNovo').textContent = pediu ? 'Revanche pedida' : 'Revanche';
   $('fimAviso').textContent = !o ? 'O adversário saiu da sala.' : outroPediu ? `${o.nome} quer revanche!` : pediu ? `Esperando ${o.nome} aceitar.` : '';
@@ -743,9 +761,19 @@ function mostra(tela) {
 }
 async function resumo() {
   try { const r = await chama('/api/eu'); $('placar').innerHTML = `<div><b>${r.vitorias}</b><span>vitórias</span></div><div><b>${r.derrotas}</b><span>derrotas</span></div>`; } catch { $('placar').innerHTML = ''; }
+  ranking();
   $('adm').hidden = !sessao.admin; if (!sessao.admin) return;
   try { const r = await chama('/api/admin/resumo'); $('adm').textContent = `Administrador Master · ${r.usuarios} almirantes cadastrados · ${r.partidas} batalhas terminadas · ${r.salasAbertas} salas abertas (${r.jogando} em batalha agora)`; }
   catch { $('adm').textContent = 'Administrador Master'; }
+}
+async function ranking() {
+  try {
+    const r = await chama('/api/ranking');
+    const linha = l => `<li class="${l.eu ? 'eu' : ''}"><b>${l.pos}º</b><span>${esc(l.nome)}${l.eu ? ' (você)' : ''} <small style="color:var(--apagado)">· ${l.vitorias} V em ${l.partidas}</small></span><em>${l.pontos.toLocaleString('pt-BR')}</em></li>`;
+    $('rank').innerHTML = r.top.length ? r.top.map(linha).join('') + (r.eu && !r.top.some(l => l.eu) ? '<li><span style="color:var(--apagado)">…</span></li>' + linha({ ...r.eu, eu: true }) : '')
+      : '<li><span style="color:var(--apagado)">Ninguém pontuou ainda esta semana. Seja o primeiro!</span></li>';
+    $('rankZera').textContent = 'zera ' + new Date(r.zera).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  } catch { $('rank').innerHTML = '<li><span style="color:var(--apagado)">Não deu para carregar o ranking.</span></li>'; }
 }
 function mostraSala() {
   $('codigo').textContent = vista.codigo; $('msgSala').textContent = '';
@@ -772,8 +800,8 @@ if ('serviceWorker' in navigator && !PREVIEW) {
     reg.addEventListener('updatefound', () => { const w = reg.installing; w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) avisa(w); }); });
   }).catch(() => {});
   $('btnDepois').onclick = () => $('faixaVersao').hidden = true; // volta a avisar na próxima abertura
-  let recarregou = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!recarregou) { recarregou = true; location.reload(); } });
+  let recarregou = false; const tinhaVersao = !!navigator.serviceWorker.controller; // 1ª visita: o SW assume sem recarregar a página
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinhaVersao && !recarregou) { recarregou = true; location.reload(); } });
 }
 
 addEventListener('resize', ajusta); ajusta();

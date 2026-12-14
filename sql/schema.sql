@@ -23,3 +23,7 @@ create table if not exists batalhanaval.partidas (
 );
 create index if not exists partidas_vencedor on batalhanaval.partidas (vencedor);
 create index if not exists partidas_perdedor on batalhanaval.partidas (perdedor);
+-- v0.3.0: pontos de cada um na partida (navios que afundou)
+alter table batalhanaval.partidas add column if not exists pontos_vencedor int not null default 0;
+alter table batalhanaval.partidas add column if not exists pontos_perdedor int not null default 0;
+create index if not exists partidas_terminou on batalhanaval.partidas (terminou_em);

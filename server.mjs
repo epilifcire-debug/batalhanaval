@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import pg from 'pg';
 import { WebSocketServer } from 'ws';
-import { confereFrota, novoMar, atira } from './public/logic.js';
+import { confereFrota, novoMar, atira, pontosDe } from './public/logic.js';
 
 const { DATABASE_URL, SESSION_SECRET, ADMIN_EMAIL = '', GOOGLE_CLIENT_ID = '', PORT = 80 } = process.env;
 const TOKENINFO = process.env.GOOGLE_TOKENINFO_URL || 'https://oauth2.googleapis.com/tokeninfo'; // trocado só no teste
@@ -96,6 +96,18 @@ async function api(req, res, rota) {
     const { rows: [r] } = await db.query('select count(*) filter (where vencedor = $1)::int vitorias, count(*) filter (where perdedor = $1)::int derrotas from batalhanaval.partidas where $1 in (vencedor, perdedor)', [eu.id]);
     return json(res, 200, { usuario: eu.n, admin: eu.a, ...r });
   }
+  if (rota === '/api/ranking') { // ranking global da semana (zera toda segunda 00:00, horário de Brasília)
+    const semana = "date_trunc('week', now() at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo'";
+    const { rows } = await db.query(`with p as (
+        select vencedor u, pontos_vencedor pts, 1 v from batalhanaval.partidas where terminou_em >= ${semana}
+        union all select perdedor, pontos_perdedor, 0 from batalhanaval.partidas where terminou_em >= ${semana})
+      select u.id, u.usuario nome, sum(pts)::int pontos, sum(v)::int vitorias, count(*)::int partidas
+      from p join batalhanaval.usuarios u on u.id = p.u group by u.id, u.usuario order by pontos desc, vitorias desc, partidas, u.usuario`);
+    const { rows: [{ zera }] } = await db.query(`select (${semana} + interval '7 days') zera`);
+    const lista = rows.map((r, i) => ({ pos: i + 1, ...r }));
+    // shortcut: monta a lista inteira da semana para achar a sua posição; trocar por rank() no SQL se passar de alguns milhares de jogadores
+    return json(res, 200, { top: lista.slice(0, 20).map(({ id, ...r }) => ({ ...r, eu: id === eu.id })), eu: lista.find(r => r.id === eu.id) || null, zera });
+  }
   if (rota === '/api/admin/resumo') {
     if (!eu.a) return json(res, 403, { erro: 'Só o Administrador Master' });
     const { rows: [r] } = await db.query('select (select count(*) from batalhanaval.usuarios)::int usuarios, (select count(*) from batalhanaval.partidas)::int partidas');
@@ -156,7 +168,9 @@ function voltaParaPosicionar(s) {
 async function terminaPartida(s, vencedor, desistiu) {
   s.fase = 'fim'; s.vencedor = vencedor; s.desistiu = desistiu; s.vez = null;
   avisaSala(s);
-  await db.query('insert into batalhanaval.partidas (sala, vencedor, perdedor, tiros, desistiu) values ($1, $2, $3, $4, $5)', [s.codigo, vencedor, outro(s, vencedor), s.tiros, desistiu])
+  const perdedor = outro(s, vencedor); // cada um leva os pontos dos navios que afundou, mesmo se perdeu ou o outro desistiu
+  await db.query('insert into batalhanaval.partidas (sala, vencedor, perdedor, tiros, desistiu, pontos_vencedor, pontos_perdedor) values ($1, $2, $3, $4, $5, $6, $7)',
+    [s.codigo, vencedor, perdedor, s.tiros, desistiu, pontosDe(s.mares[perdedor]?.afundados || []), pontosDe(s.mares[vencedor]?.afundados || [])])
     .catch(e => console.error('Falha ao salvar partida', e));
 }
 

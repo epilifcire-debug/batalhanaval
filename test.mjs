@@ -90,6 +90,12 @@ try {
   const eu = await (await fetch(URL0 + '/api/eu', { headers: { authorization: 'Bearer ' + a.token } })).json();
   assert.ok(eu.vitorias + eu.derrotas >= 2, 'placar salvo no banco');
   console.log('partida ok', eu);
+  const rk = await (await fetch(URL0 + '/api/ranking', { headers: { authorization: 'Bearer ' + a.token } })).json();
+  assert.ok(rk.top.length >= 2 && rk.top[0].pontos >= 1700, 'quem afundou a frota inteira fez 1700');
+  assert.ok(rk.eu && rk.eu.partidas >= 2 && rk.top.some(l => l.eu), 'minha posição no ranking');
+  assert.ok(new Date(rk.zera) > new Date() && new Date(rk.zera).getUTCDay() === 1, 'zera na segunda');
+  assert.equal(rk.top[0].id, undefined, 'não expõe id');
+  console.log('ranking ok', rk.top.slice(0, 2), rk.zera);
   cli.forEach(w => w.close());
   console.log('TUDO OK');
 } finally { srv.kill(); fakeG.close(); }

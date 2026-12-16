@@ -9,7 +9,7 @@ import { frotaAleatoria, celulas, N } from './public/logic.js';
 const PORT = 3999, URL0 = `http://localhost:${PORT}`;
 // Google de mentira: o token é o JSON que o tokeninfo devolveria
 const fakeG = http.createServer((q, r) => { const tok = new URL(q.url, 'http://x').searchParams.get('id_token'); r.writeHead(tok === 'ruim' ? 400 : 200); r.end(tok === 'ruim' ? '{}' : tok); }).listen(4011);
-const srv = spawn('node', ['server.mjs'], { env: { ...process.env, PORT, SESSION_SECRET: 'teste', ADMIN_EMAIL: 'admin@teste.com', GOOGLE_CLIENT_ID: 'cid', GOOGLE_TOKENINFO_URL: 'http://localhost:4011/' }, stdio: ['ignore', 'pipe', 'inherit'] });
+const srv = spawn('node', ['server.mjs'], { env: { ...process.env, PORT, ESPERA_VOLTA_MS: '400', SESSION_SECRET: 'teste', ADMIN_EMAIL: 'admin@teste.com', GOOGLE_CLIENT_ID: 'cid', GOOGLE_TOKENINFO_URL: 'http://localhost:4011/' }, stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise(ok => srv.stdout.on('data', d => String(d).includes('no ar') && ok()));
 const post = async (r, b, t) => { const x = await fetch(URL0 + r, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }); return [x.status, await x.json()]; };
 const sufixo = Date.now() % 1e6;
@@ -17,11 +17,16 @@ try {
   assert.equal((await fetch(URL0 + '/health')).status, 200);
   assert.equal((await fetch(URL0 + '/nao-existe')).status, 404);
   assert.equal((await fetch(URL0 + '/../server.mjs')).status, 404);
+  // token forjado (assinatura com outro tamanho em bytes) não pode derrubar o servidor
+  await new Promise(ok => { const w = new WebSocket(`ws://localhost:${PORT}/ws?token=eyJpZCI6MX0.${'é'.repeat(43)}`); w.on('close', ok); w.on('error', ok); });
+  await new Promise(ok => { const w = new WebSocket(`ws://localhost:${PORT}/ws?token=%%%.x`); w.on('close', ok); w.on('error', ok); });
+  assert.equal((await fetch(URL0 + '/api/eu', { headers: { authorization: 'Bearer abc.' + 'é'.repeat(43) } })).status, 401);
+  assert.equal((await fetch(URL0 + '/health')).status, 200);
   // cadastro: com e-mail do admin, sem e-mail, inválidos
   const [c1, a] = await post('/api/cadastro', { usuario: 'eric' + sufixo, email: 'admin@teste.com'.replace('@', sufixo + '@'), senha: '123456' });
   assert.equal(c1, 201);
   const [c2, adm] = await post('/api/cadastro', { usuario: 'adm' + sufixo, email: 'admin@teste.com', senha: '123456' });
-  if (c2 === 201) assert.equal(adm.admin, true); // na 1ª rodada do teste
+  if (c2 === 201) assert.equal(adm.admin, false); // e-mail digitado não é confirmado: cadastro nunca vira admin
   assert.equal((await post('/api/cadastro', { usuario: 'x', senha: '123456' }))[0], 400);
   assert.equal((await post('/api/cadastro', { usuario: 'eric' + sufixo, senha: '123456' }))[0], 409);
   // login por usuário e por e-mail
@@ -96,6 +101,13 @@ try {
   assert.ok(new Date(rk.zera) > new Date() && new Date(rk.zera).getUTCDay() === 1, 'zera na segunda');
   assert.equal(rk.top[0].id, undefined, 'não expõe id');
   console.log('ranking ok', rk.top.slice(0, 2), rk.zera);
+  // quem cai no meio da batalha e não volta a tempo perde; o outro não fica preso
+  m(cli[0], { t: 'revanche' }); m(cli[1], { t: 'revanche' }); await espera();
+  m(cli[0], { t: 'posicionar', frota: frotas[0] }); m(cli[1], { t: 'posicionar', frota: frotas[1] }); await espera();
+  assert.equal(cli[0].ult.fase, 'batalha');
+  cli[1].close(); await espera(800);
+  assert.equal(cli[0].ult.fase, 'fim'); assert.equal(cli[0].ult.desistiu, true); assert.equal(cli[0].ult.vencedor, cli[0].ult.jogadores[0].id);
+  console.log('queda ok');
   cli.forEach(w => w.close());
   console.log('TUDO OK');
 } finally { srv.kill(); fakeG.close(); }

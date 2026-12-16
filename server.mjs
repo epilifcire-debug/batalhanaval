@@ -24,10 +24,15 @@ const b64 = s => Buffer.from(s).toString('base64url');
 const assina = s => crypto.createHmac('sha256', SESSION_SECRET).update(s).digest('base64url');
 const criaToken = u => { const p = b64(JSON.stringify({ id: u.id, n: u.usuario, a: u.admin, exp: Date.now() + 30 * 864e5 })); return p + '.' + assina(p); };
 function lêToken(t = '') {
-  const [p, s] = t.split('.');
-  if (!p || !s || s.length !== 43 || !crypto.timingSafeEqual(Buffer.from(s), Buffer.from(assina(p)))) return null;
-  const u = JSON.parse(Buffer.from(p, 'base64url'));
-  return u.exp > Date.now() ? u : null;
+  try {
+    const [p, s] = String(t).split('.');
+    if (!p || !s) return null;
+    const a = Buffer.from(s), b = Buffer.from(assina(p));
+    // tamanhos diferentes derrubavam o servidor (timingSafeEqual exige o mesmo tamanho em bytes)
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+    const u = JSON.parse(Buffer.from(p, 'base64url'));
+    return u && u.exp > Date.now() ? u : null;
+  } catch { return null; }
 }
 
 // limite simples contra chute de senha: 10 tentativas por IP a cada 10 min
@@ -51,7 +56,8 @@ async function api(req, res, rota) {
     if (!RX_USUARIO.test(usuario)) return json(res, 400, { erro: 'Usuário precisa ter de 3 a 20 letras, números, ponto ou _' });
     if (email && !RX_EMAIL.test(email)) return json(res, 400, { erro: 'E-mail inválido' });
     if (senha.length < 6) return json(res, 400, { erro: 'A senha precisa ter pelo menos 6 caracteres' });
-    const admin = !!email && email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+    // e-mail digitado aqui não é confirmado, então o cadastro nunca vira admin (admin só pelo Google com o e-mail confirmado)
+    const admin = false;
     try {
       const { rows: [u] } = await db.query('insert into batalhanaval.usuarios (usuario, email, senha, admin) values ($1, nullif($2, \'\'), $3, $4) returning id, usuario, admin', [usuario, email.toLowerCase(), hashSenha(senha), admin]);
       return json(res, 201, { token: criaToken(u), usuario: u.usuario, admin: u.admin });
@@ -240,27 +246,39 @@ async function trata(eu, ws, m) {
   }
 }
 
+const ESPERA_VOLTA = Number(process.env.ESPERA_VOLTA_MS) || 12e4; // trocado só no teste
+const foraDoAr = new Map(); // id do usuário → timer
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
 wss.on('connection', (ws, req) => {
   const eu = lêToken(new URL(req.url, 'http://x').searchParams.get('token'));
   if (!eu) return ws.close(4001, 'login');
   conexoes.get(eu.id)?.close(4002, 'outra aba');
   conexoes.set(eu.id, ws);
+  clearTimeout(foraDoAr.get(eu.id)); foraDoAr.delete(eu.id);
   const s = salas.get(ondeEsta.get(eu.id));
   if (s) avisaSala(s); else manda(ws, { t: 'sala', sala: null });
   ws.on('message', d => { let m; try { m = JSON.parse(d); } catch { return; } trata(eu, ws, m).catch(e => { console.error(e); manda(ws, { t: 'erro', erro: 'Erro no servidor' }); }); });
   ws.on('close', () => {
     if (conexoes.get(eu.id) !== ws) return;
     conexoes.delete(eu.id);
-    const s = salas.get(ondeEsta.get(eu.id)); if (s) avisaSala(s);
+    const s = salas.get(ondeEsta.get(eu.id)); if (!s) return;
+    avisaSala(s);
+    // no meio da batalha, quem não volta em 2 min perde por desistência (o outro não fica preso esperando)
+    if (s.fase === 'batalha') foraDoAr.set(eu.id, setTimeout(() => {
+      foraDoAr.delete(eu.id);
+      if (!conexoes.has(eu.id) && s.fase === 'batalha' && salas.get(ondeEsta.get(eu.id)) === s) terminaPartida(s, outro(s, eu.id), true);
+    }, ESPERA_VOLTA).unref());
   });
 });
 
-// salas esquecidas (ninguém online há 30 min) são apagadas
+// salas esquecidas (ninguém online há 30 min) são apagadas; tentativas velhas de login também
 setInterval(() => {
-  for (const s of salas.values()) if (!s.jogadores.some(p => conexoes.has(p.id)) && Date.now() - s.criada > 18e5) {
-    s.jogadores.forEach(p => ondeEsta.delete(p.id)); salas.delete(s.codigo);
+  const agora = Date.now();
+  for (const s of salas.values()) {
+    if (s.jogadores.some(p => conexoes.has(p.id))) s.vista = agora;
+    else if (agora - (s.vista || s.criada) > 18e5) { s.jogadores.forEach(p => { if (ondeEsta.get(p.id) === s.codigo) ondeEsta.delete(p.id); }); salas.delete(s.codigo); }
   }
+  for (const [ip, t] of tentativas) if (!t.some(x => agora - x < 6e5)) tentativas.delete(ip);
 }, 6e4).unref();
 
 server.listen(PORT, () => console.log('Batalha Naval no ar na porta', PORT));

@@ -216,9 +216,9 @@ import * as THREE from '/vendor/three.module.js';
 import { OrbitControls } from '/vendor/OrbitControls.js';
 import { Water } from '/vendor/Water.js';
 import { Sky } from '/vendor/Sky.js';
-import { N, LETRAS, FROTA, TOTAL, coord, celulas, confereFrota, frotaAleatoria, cabeNaFrota, novoMar, atira, tiroDoComputador, pontosDoNavio, pontosDe, PONTOS_VITORIA } from '/logic.js?v=0.4.2';
+import { N, LETRAS, FROTA, TOTAL, coord, celulas, confereFrota, frotaAleatoria, cabeNaFrota, novoMar, atira, tiroDoComputador, pontosDoNavio, pontosDe, PONTOS_VITORIA } from '/logic.js?v=0.4.3';
 {
-const VERSAO = 'v0.4.2';
+const VERSAO = 'v0.4.3';
 const PREVIEW = !!window.PREVIEW; // prévia publicada sem servidor: só o treino funciona
 document.querySelectorAll('.versao').forEach(e => e.textContent = VERSAO);
 const $ = id => document.getElementById(id);
@@ -610,7 +610,7 @@ function mostraFim() {
   const pts = placarPontos(v);
   $('fimTit').textContent = venci ? 'Vitória!' : 'Derrota';
   $('fimTit').style.color = venci ? 'var(--latao)' : 'var(--texto)';
-  $('fimSub').textContent = v.desistiu ? (venci ? `${o?.nome || 'O adversário'} desistiu da batalha.` : 'Você desistiu da batalha.')
+  $('fimSub').textContent = v.desistiu ? (venci ? `${o?.nome || 'O adversário'} saiu da batalha.` : 'Você saiu da batalha.')
     : (venci ? `Você afundou a frota de ${o?.nome}` : `${o?.nome} afundou a sua frota`) + ` · ${meusTiros} tiros, ${acertos} acertos (${meusTiros ? Math.round(acertos / meusTiros * 100) : 0}%).`;
   const total = pts.meus + (venci ? PONTOS_VITORIA : 0);
   $('fimSub').textContent += ` Você fez ${total} pontos` + (venci ? ` (${pts.meus} dos navios + ${PONTOS_VITORIA} da vitória)` : '') + (treino ? ' (treino não conta no ranking).' : ' para o ranking da semana.');
